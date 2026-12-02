@@ -1,3 +1,4 @@
+import { ResultCodeEnum } from 'src/api/api';
 import { profileApi } from 'src/api/profileApi';
 import { CommonActionTypes, CommonThunkType } from 'src/redux/redux-store';
 import { EditProfileType, ProfileType } from 'src/types';
@@ -121,13 +122,19 @@ export const setUserProfileThunkCreator =
   };
 
 export const editProfileThunkCreator =
-  (profile: EditProfileType): CommonThunkType<ProfileActionsTypes, void> =>
+  (
+    profile: EditProfileType
+  ): CommonThunkType<
+    ProfileActionsTypes,
+    ReturnType<typeof profileApi.editProfileInfo>
+  > =>
   (dispatch, getState) => {
     const userId = getState().auth.userId;
-    profileApi.editProfileInfo(profile).then((data) => {
-      if (data.resultCode === 0) {
+    return profileApi.editProfileInfo(profile).then((data) => {
+      if (data.resultCode === ResultCodeEnum.Success) {
         dispatch(setUserProfileThunkCreator(userId));
       }
+      return data;
     });
   };
 

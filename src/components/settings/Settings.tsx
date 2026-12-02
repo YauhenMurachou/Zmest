@@ -4,14 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Redirect } from 'react-router-dom';
 
+import { ResultCodeEnum } from 'src/api/api';
 import SettingsForm from 'src/components/common/organisms/settingsForm/SettingsForm';
 import { authActions } from 'src/redux/authReducer';
 import {
   editProfileThunkCreator,
   setUserProfileThunkCreator,
 } from 'src/redux/profilePageReducer';
-import { RootState } from 'src/redux/redux-store';
-import { EditProfileType, ProfileType } from 'src/types';
+import { AppDispatch, RootState } from 'src/redux/redux-store';
+import { EditProfileType } from 'src/types';
 
 import classes from './Settings.module.css';
 
@@ -21,16 +22,21 @@ const Settings: FC = () => {
     (state: RootState) => state.auth
   );
   const profile = useSelector((state: RootState) => state.profilePage.profile);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
 
   useEffect(() => {
-    dispatch(setUserProfileThunkCreator(userId));
+    if (userId !== null) {
+      dispatch(setUserProfileThunkCreator(userId));
+    }
   }, [dispatch, userId]);
 
-  const handleProfileInfoEdit = (formData: EditProfileType) => {
-    dispatch(editProfileThunkCreator(formData));
-    if (formData.fullName !== login) {
+  const handleProfileInfoEdit = async (formData: EditProfileType) => {
+    const data = await dispatch(editProfileThunkCreator(formData));
+    if (
+      data.resultCode === ResultCodeEnum.Success &&
+      formData.fullName !== login
+    ) {
       dispatch(
         authActions.setUserDataActionCreator(
           userId,
@@ -40,11 +46,19 @@ const Settings: FC = () => {
         )
       );
     }
-    setEditMode(false);
+    return data;
   };
 
-  const info = profile ? Object.getOwnPropertyNames(profile) : {};
-  const { photos, ...editProfile } = profile ?? {};
+  const editProfile =
+    profile && profile.userId === userId
+      ? {
+          fullName: profile.fullName,
+          aboutMe: profile.aboutMe,
+          lookingForAJob: profile.lookingForAJob,
+          lookingForAJobDescription: profile.lookingForAJobDescription,
+          contacts: profile.contacts,
+        }
+      : null;
 
   if (!isAuth) {
     return <Redirect to="/Login" />;
@@ -52,21 +66,21 @@ const Settings: FC = () => {
 
   return (
     <div>
-      {!editMode ? (
+      {!editMode || !editProfile ? (
         <div className={classes.title}>
           <Button
             variant="contained"
-            onClick={() => setEditMode((prevState) => !prevState)}
+            disabled={!editProfile}
+            onClick={() => setEditMode(true)}
           >
             {t('settings.edit')}
           </Button>
         </div>
       ) : (
         <SettingsForm
-          info={info as []}
-          editProfile={editProfile as ProfileType}
+          editProfile={editProfile}
           onSubmit={handleProfileInfoEdit}
-          toggleEditMode={() => setEditMode((prevState) => !prevState)}
+          toggleEditMode={() => setEditMode(false)}
         />
       )}
     </div>

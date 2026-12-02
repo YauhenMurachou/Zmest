@@ -46,6 +46,13 @@
 	margin-top: 0;
 }
 
+.error {
+	width: 50%;
+	margin: 0 auto;
+	color: var(--error, #d32f2f);
+	text-align: center;
+}
+
 .buttons {
 	padding-top: 1rem;
 	display: flex;

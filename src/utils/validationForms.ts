@@ -8,7 +8,10 @@ const { t } = i18n;
 const validateContact = Yup.string()
   .trim()
   .nullable()
-  .matches(isDomain, t('validation.domain') as string);
+  .matches(isDomain, {
+    message: t('validation.domain') as string,
+    excludeEmptyString: true,
+  });
 const longStringValidate = Yup.string()
   .trim()
   .max(25, t('validation.long') as string);
