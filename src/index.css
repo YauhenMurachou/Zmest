@@ -1,4 +1,11 @@
 :root {
+  --surface-canvas: #f6f7fb;
+  --surface-border: #e4e6ef;
+  --text-primary: #1d2439;
+  --text-muted: #626b81;
+  --accent: #5549df;
+  --accent-soft: #eeedff;
+
   --red-main: #3b82f6;
 
   --blue-main: #6e6ef8;

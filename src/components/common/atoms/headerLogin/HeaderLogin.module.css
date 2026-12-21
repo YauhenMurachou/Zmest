@@ -1,27 +1,38 @@
 .login {
-	color: var(--red-main);
-	color: var(--grey-dark);
-	text-align: center;
-	margin: auto 0 auto 60px;
-	display: inline-block;
-	padding-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--surface-border);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: var(--font-size-14);
 }
 
-.sign {
-	font-size: 0.8rem;
-	margin-bottom: 0.5rem;
+.login span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 18vw;
 }
 
-.name a {
-	font-size: 1.1rem;
-	font-weight: 500;
-	display: flex;
-	align-items: center;
-	color: var(--red-main);
+.login .avatar {
+  width: 2.125rem;
+  height: 2.125rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
-.avatar {
-	border-radius: 50%;
-	width: 1.5rem;
-	height: 1.5rem;
+@media (max-width: 760px) {
+  .login {
+    padding-left: 0.75rem;
+  }
+}
+
+@media (max-width: 540px) {
+  .login span {
+    display: none;
+  }
 }

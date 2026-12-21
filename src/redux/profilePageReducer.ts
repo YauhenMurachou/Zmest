@@ -1,4 +1,8 @@
+import { ResultCodeEnum } from 'src/api/api';
 import { profileApi } from 'src/api/profileApi';
+import { queryClient } from 'src/lib/react-query/queryClient';
+import { queryKeys } from 'src/lib/react-query/queryKeys';
+import { AuthActionsType, authActions } from 'src/redux/authReducer';
 import { CommonActionTypes, CommonThunkType } from 'src/redux/redux-store';
 import { EditProfileType, ProfileType } from 'src/types';
 
@@ -45,8 +49,8 @@ export const profileActions = {
   updateStatusActionCreator: (status: string) =>
     ({ type: UPDATE_STATUS, status } as const),
 
-  sendPhotoActionCreator: (file: ProfileType['photos']) =>
-    ({ type: SEND_PHOTO, file } as const),
+  sendPhotoActionCreator: (photos: ProfileType['photos']) =>
+    ({ type: SEND_PHOTO, photos } as const),
 
   updateLikesActionCreator: (post: Post) =>
     ({ type: UPDATE_LIKES, post } as const),
@@ -97,13 +101,12 @@ export const profilePageReducer = (
     }
 
     case SEND_PHOTO: {
-      const profileCopy = state.profile;
+      if (!state.profile) {
+        return state;
+      }
       return {
         ...state,
-        profile: {
-          ...profileCopy,
-          photos: action.file,
-        } as ProfileType,
+        profile: { ...state.profile, photos: action.photos },
       };
     }
 
@@ -113,22 +116,51 @@ export const profilePageReducer = (
 };
 
 export const setUserProfileThunkCreator =
-  (userId: number | null): CommonThunkType<ProfileActionsTypes, void> =>
-  (dispatch) => {
-    profileApi.getProfile(userId).then((data) => {
-      dispatch(profileActions.setUserProfileActionCreator(data));
-    });
+  (userId: number): CommonThunkType<ProfileActionsTypes> =>
+  async (dispatch) => {
+    const profile = await profileApi.getProfile(userId);
+    dispatch(profileActions.setUserProfileActionCreator(profile));
   };
 
 export const editProfileThunkCreator =
-  (profile: EditProfileType): CommonThunkType<ProfileActionsTypes, void> =>
-  (dispatch, getState) => {
-    const userId = getState().auth.userId;
-    profileApi.editProfileInfo(profile).then((data) => {
-      if (data.resultCode === 0) {
-        dispatch(setUserProfileThunkCreator(userId));
-      }
-    });
+  (
+    changes: EditProfileType
+  ): CommonThunkType<ProfileActionsTypes | AuthActionsType> =>
+  async (dispatch, getState) => {
+    const { userId } = getState().auth;
+    if (userId === null) {
+      throw new Error('Sign in before editing a profile');
+    }
+
+    const result = await profileApi.editProfileInfo(changes);
+    if (result.resultCode !== ResultCodeEnum.Success) {
+      throw new Error('Profile update failed');
+    }
+
+    const { auth, profilePage } = getState();
+    if (auth.userId !== userId) {
+      return;
+    }
+
+    if (profilePage.profile?.userId === userId) {
+      dispatch(
+        profileActions.setUserProfileActionCreator({
+          ...profilePage.profile,
+          ...changes,
+        })
+      );
+    }
+    if (auth.login !== changes.fullName) {
+      dispatch(
+        authActions.setUserDataActionCreator(
+          userId,
+          auth.email,
+          changes.fullName,
+          true
+        )
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.me });
+    }
   };
 
 export const getStatusThunkCreator =
@@ -149,20 +181,22 @@ export const updateStatusThunkCreator =
     });
   };
 
-export const sendPhotoThunkCreator = (
-  file: string | Blob
-): CommonThunkType<ProfileActionsTypes, void> => {
-  if (file === 'delete') {
-    return (dispatch) => {
-      dispatch(profileActions.sendPhotoActionCreator(null));
-    };
-  } else {
-    return (dispatch) => {
-      profileApi.sendPhoto(file).then((data) => {
-        if (data.resultCode === 0) {
-          dispatch(profileActions.sendPhotoActionCreator(data.data.photos));
-        }
-      });
-    };
-  }
-};
+export const sendPhotoThunkCreator =
+  (file: File | null): CommonThunkType<ProfileActionsTypes | AuthActionsType> =>
+  async (dispatch, getState) => {
+    const { userId } = getState().auth;
+    if (userId === null) {
+      throw new Error('Sign in before updating a profile photo');
+    }
+
+    const photos = await profileApi.sendPhoto(file);
+    const { auth, profilePage } = getState();
+    if (auth.userId !== userId) {
+      return;
+    }
+
+    dispatch(authActions.setAvatarActionCreator(photos.small));
+    if (profilePage.profile?.userId === userId) {
+      dispatch(profileActions.sendPhotoActionCreator(photos));
+    }
+  };

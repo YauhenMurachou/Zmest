@@ -1,76 +1,78 @@
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import { Box, Card, CardContent, IconButton, Typography } from '@mui/material';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import { IconButton } from '@mui/material';
 import { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Post } from 'src/api/api';
+import ProfileAvatar from 'src/components/common/atoms/profileAvatar/ProfileAvatar';
+import { ProfileType } from 'src/types';
 
 import styles from './PostCard.module.css';
 
-export const formatPostDate = (dateStr?: string) => {
-  if (!dateStr) return '—';
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-  } catch {
-    return dateStr;
+export const formatPostDate = (dateStr?: string, language = 'en') => {
+  const date = new Date(dateStr ?? '');
+  if (Number.isNaN(date.getTime())) {
+    return '—';
   }
+  return date.toLocaleString(language === 'by' ? 'be' : language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
 };
 
 type PostCardProps = {
   post: Post;
+  profile: ProfileType;
   isAuthor: boolean;
   onDelete: (id: number, authorId: number) => void;
-  onEdit: (post: Post) => void;
+  onEdit: () => void;
 };
 
 export const PostCard: FC<PostCardProps> = ({
   post,
+  profile,
   isAuthor,
   onDelete,
   onEdit,
-}) => (
-  <Card className={styles.card} elevation={0}>
-    <CardContent className={styles.cardContent}>
-      <Box className={styles.header}>
-        <Typography variant="subtitle1" className={styles.title}>
-          {post.title}
-        </Typography>
+}) => {
+  const { t, i18n } = useTranslation();
+
+  return (
+    <article className={styles.card}>
+      <div className={styles.header}>
+        <ProfileAvatar
+          name={profile.fullName}
+          photo={profile.photos?.small || profile.photos?.large}
+          className={styles.avatar}
+        />
+        <div className={styles.author}>
+          <strong>{profile.fullName}</strong>
+          <time dateTime={post.createdAt}>
+            {formatPostDate(post.createdAt, i18n.resolvedLanguage)}
+          </time>
+        </div>
         {isAuthor && (
-          <Box className={styles.actions}>
+          <div className={styles.actions}>
             <IconButton
-              size="small"
-              aria-label="edit"
-              onClick={() => onEdit(post)}
-              className={styles.iconBtn}
+              type="button"
+              aria-label={t('posts.editPost') ?? ''}
+              onClick={onEdit}
             >
-              <EditIcon fontSize="small" />
+              <EditOutlinedIcon fontSize="small" />
             </IconButton>
             <IconButton
-              size="small"
-              aria-label="delete"
+              type="button"
+              aria-label={t('profile.removePost') ?? ''}
               onClick={() => onDelete(post.id, post.authorId)}
-              className={styles.iconBtn}
             >
-              <DeleteIcon fontSize="small" />
+              <DeleteOutlineRoundedIcon fontSize="small" />
             </IconButton>
-          </Box>
+          </div>
         )}
-      </Box>
-      <Typography variant="caption" className={styles.meta}>
-        {post.author?.name ??
-          post.author?.username ??
-          post.author?.login ??
-          `User #${post.authorId}`}
-        {' · '}
-        {formatPostDate(post.createdAt)}
-      </Typography>
-      <Typography variant="body2" className={styles.content}>
-        {post.content}
-      </Typography>
-    </CardContent>
-  </Card>
-);
+      </div>
+      <h3>{post.title}</h3>
+      <p>{post.content}</p>
+    </article>
+  );
+};

@@ -9,20 +9,15 @@ import {
 import EmojiPicker, { EmojiClickData } from 'emoji-picker-react';
 import { FC, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch } from 'react-redux';
 
 import { useClickOutside } from 'src/hooks/useClickOutside';
-import { ChatActionsType } from 'src/redux/chatReducer';
-import { CommonThunkType } from 'src/redux/redux-store';
-import { ChatMessage, ChatStatus } from 'src/types';
+import { ChatStatus } from 'src/types';
 
 import classes from './SendMessageForm.module.css';
 
 type Props = {
   status?: ChatStatus;
-  sendMessageChat?: (
-    message: ChatMessage['message']
-  ) => CommonThunkType<ChatActionsType>;
+  sendMessageChat?: (message: string) => Promise<void>;
   sendMessageDialog?: (newMessage: string) => void;
 };
 
@@ -34,15 +29,29 @@ export const SendMessageForm: FC<Props> = ({
   const [message, setMessage] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
   const emojiRef = useRef<HTMLDivElement>(null);
-  const dispatch = useDispatch();
+  const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
   const { t } = useTranslation();
 
-  const handleMessage = () => {
-    if (!message) {
+  const tooLong = sendMessageChat && message.trim().length > 2000;
+  const disabled =
+    sending || tooLong || (status && status !== 'ready') || !message.trim();
+
+  const handleMessage = async () => {
+    if (disabled) {
       return;
     }
     if (sendMessageChat) {
-      dispatch(sendMessageChat(message));
+      setSending(true);
+      setSendFailed(false);
+      try {
+        await sendMessageChat(message);
+      } catch {
+        setSendFailed(true);
+        return;
+      } finally {
+        setSending(false);
+      }
     }
     if (sendMessageDialog) {
       sendMessageDialog(message);
@@ -66,9 +75,16 @@ export const SendMessageForm: FC<Props> = ({
         multiline
         maxRows={4}
         value={message}
-        onChange={(e) => setMessage(e.currentTarget.value)}
+        readOnly={sending}
+        onChange={(e) => {
+          setMessage(e.currentTarget.value);
+          setSendFailed(false);
+        }}
         fullWidth
         onKeyDown={(e) => {
+          if (sending) {
+            return;
+          }
           if (e.ctrlKey && e.key === 'Enter') {
             setMessage(`${message}\r\n`);
           } else if (e.key === 'Enter' && !e.shiftKey) {
@@ -79,13 +95,18 @@ export const SendMessageForm: FC<Props> = ({
         autoFocus
         endAdornment={
           <InputAdornment position="end">
-            <IconButton onClick={handleShowEmoji} edge="end">
+            <IconButton
+              type="button"
+              disabled={sending}
+              onClick={handleShowEmoji}
+              edge="end"
+            >
               <TagFacesIcon />
             </IconButton>
           </InputAdornment>
         }
       />
-      {showEmoji && (
+      {showEmoji && !sending && (
         <div className={classes.emojiContainer} ref={emojiRef}>
           <EmojiPicker
             onEmojiClick={handleEmojiClick}
@@ -93,9 +114,12 @@ export const SendMessageForm: FC<Props> = ({
           />
         </div>
       )}
+      {tooLong && <div role="alert">{t('chat.tooLong')}</div>}
+      {sendFailed && <div role="alert">{t('chat.sendFailed')}</div>}
       <Button
+        type="button"
         onClick={handleMessage}
-        disabled={(status && status !== 'ready') || !message.trim().length}
+        disabled={disabled}
         variant="contained"
         endIcon={<SendIcon />}
       >

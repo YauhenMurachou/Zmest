@@ -21,13 +21,11 @@ const Message: FC<ChatMessage> = memo(
     const { deletedNotify } = useTranslateData();
 
     const handleDeleteMessage = () => {
-      dispatch(
-        chatActions.deleteMessageActionCreator(id as string)
-      );
+      dispatch(chatActions.setDeleted(id, true));
     };
 
     const handleRestoreMessage = () => {
-      dispatch(chatActions.restoreMessageActionCreator(id as string));
+      dispatch(chatActions.setDeleted(id, false));
     };
 
     const [deletion, recovery] =
@@ -99,20 +97,9 @@ export const Messages: FC = memo(() => {
 
   return (
     <div className={classes.messagesWrapper}>
-      {messages.map(
-        ({ id, userId, message, photo, userName, deleted, deletedMessage }) => (
-          <Message
-            key={id}
-            userId={userId}
-            message={message}
-            photo={photo}
-            userName={userName}
-            id={id}
-            deleted={deleted}
-            deletedMessage={deletedMessage}
-          />
-        )
-      )}
+      {messages.map((message) => (
+        <Message key={message.id} {...message} />
+      ))}
       <div ref={scrollRef}></div>
     </div>
   );

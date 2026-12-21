@@ -1,75 +1,113 @@
-import { Button } from '@mui/material';
-import { FC, useEffect, useState } from 'react';
+import { Alert, Button, CircularProgress } from '@mui/material';
+import { FC, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Redirect } from 'react-router-dom';
 
+import ChangeAvatar from 'src/components/common/molecules/changeAvatar/ChangeAvatar';
+import ProfileSummary from 'src/components/common/molecules/profileSummary/ProfileSummary';
 import SettingsForm from 'src/components/common/organisms/settingsForm/SettingsForm';
-import { authActions } from 'src/redux/authReducer';
 import {
   editProfileThunkCreator,
+  sendPhotoThunkCreator,
   setUserProfileThunkCreator,
 } from 'src/redux/profilePageReducer';
-import { RootState } from 'src/redux/redux-store';
-import { EditProfileType, ProfileType } from 'src/types';
+import store, { RootState } from 'src/redux/redux-store';
 
 import classes from './Settings.module.css';
 
+import layout from 'src/components/common/ProfileLayout.module.css';
+
 const Settings: FC = () => {
-  const [editMode, setEditMode] = useState(false);
-  const { userId, email, login, isAuth } = useSelector(
+  const { userId, email, isAuth } = useSelector(
     (state: RootState) => state.auth
   );
   const profile = useSelector((state: RootState) => state.profilePage.profile);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<typeof store.dispatch>();
   const { t } = useTranslation();
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const loadProfile = useCallback(async () => {
+    if (!isAuth || userId === null) {
+      return;
+    }
+    setLoadFailed(false);
+    try {
+      await dispatch(setUserProfileThunkCreator(userId));
+    } catch {
+      setLoadFailed(true);
+    }
+  }, [dispatch, isAuth, userId]);
 
   useEffect(() => {
-    dispatch(setUserProfileThunkCreator(userId));
-  }, [dispatch, userId]);
+    void loadProfile();
+  }, [loadProfile]);
 
-  const handleProfileInfoEdit = (formData: EditProfileType) => {
-    dispatch(editProfileThunkCreator(formData));
-    if (formData.fullName !== login) {
-      dispatch(
-        authActions.setUserDataActionCreator(
-          userId,
-          email,
-          formData.fullName,
-          true
-        )
-      );
-    }
-    setEditMode(false);
-  };
-
-  const info = profile ? Object.getOwnPropertyNames(profile) : {};
-  const { photos, ...editProfile } = profile ?? {};
-
-  if (!isAuth) {
+  if (!isAuth || userId === null) {
     return <Redirect to="/Login" />;
   }
 
-  return (
-    <div>
-      {!editMode ? (
-        <div className={classes.title}>
-          <Button
-            variant="contained"
-            onClick={() => setEditMode((prevState) => !prevState)}
-          >
-            {t('settings.edit')}
+  if (loadFailed) {
+    return (
+      <Alert
+        severity="error"
+        className={classes.message}
+        action={
+          <Button type="button" onClick={loadProfile}>
+            {t('settings.retry')}
           </Button>
-        </div>
-      ) : (
-        <SettingsForm
-          info={info as []}
-          editProfile={editProfile as ProfileType}
-          onSubmit={handleProfileInfoEdit}
-          toggleEditMode={() => setEditMode((prevState) => !prevState)}
-        />
-      )}
-    </div>
+        }
+      >
+        {t('settings.loadFailed')}
+      </Alert>
+    );
+  }
+
+  if (profile?.userId !== userId) {
+    return (
+      <div className={classes.message}>
+        <CircularProgress size={32} aria-label={t('settings.loading') ?? ''} />
+      </div>
+    );
+  }
+
+  const {
+    fullName,
+    aboutMe,
+    lookingForAJob,
+    lookingForAJobDescription,
+    contacts,
+    photos,
+  } = profile;
+  const photo = photos?.large || photos?.small;
+
+  return (
+    <main className={layout.page}>
+      <SettingsForm
+        key={userId}
+        editProfile={{
+          fullName,
+          aboutMe,
+          lookingForAJob,
+          lookingForAJobDescription,
+          contacts,
+        }}
+        onSubmit={(changes) => dispatch(editProfileThunkCreator(changes))}
+      >
+        <ProfileSummary
+          profile={profile}
+          linkToProfile
+          actions={
+            <ChangeAvatar
+              isAvatar={Boolean(photo)}
+              sendPhoto={(file) => dispatch(sendPhotoThunkCreator(file))}
+            />
+          }
+        >
+          <span className={classes.email}>{email}</span>
+        </ProfileSummary>
+      </SettingsForm>
+    </main>
   );
 };
 

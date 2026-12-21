@@ -1,68 +1,56 @@
+import WorkOutlineRoundedIcon from '@mui/icons-material/WorkOutlineRounded';
 import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { v4 as uuidv4 } from 'uuid';
 
 import { ProfileType } from 'src/types';
+import { contactUrl } from 'src/utils/validationForms';
 
 import classes from './ProfileInfo.module.css';
 
-type Props = {
-  profile: ProfileType;
-};
+import { contactFields } from './contactFields';
 
-const ProfileInfo: FC<Props> = ({ profile }) => {
+const ProfileInfo: FC<{ profile: ProfileType }> = ({ profile }) => {
   const { t } = useTranslation();
-  const info = Object.getOwnPropertyNames(profile);
+  const { aboutMe, contacts, lookingForAJob, lookingForAJobDescription } =
+    profile;
+  const links = contactFields.filter(({ key }) => contacts[key]?.trim());
 
   return (
-    <div className={classes.info}>
-      <h5 className={classes.title}>
-        {t('profile.about')} <strong>{profile.fullName}</strong>
-      </h5>
-      <div>
-        <span className={classes.property}>{t('profile.summary')}: </span>
-        <span className={classes.value}>{profile.aboutMe ?? '-'}</span>
+    <aside className={classes.info}>
+      <h2>{t('profile.about')}</h2>
+      {aboutMe && <p>{aboutMe}</p>}
+      <div className={classes.job}>
+        <WorkOutlineRoundedIcon fontSize="small" />
+        <div>
+          {t(lookingForAJob ? 'profile.looking' : 'profile.notLooking')}
+          {lookingForAJob && lookingForAJobDescription && (
+            <p>{lookingForAJobDescription}</p>
+          )}
+        </div>
       </div>
-      {info.map((item) => {
-        if (item === 'lookingForAJob' && profile.lookingForAJob) {
-          return (
-            <div key={uuidv4()} className={classes.lookingJob}>
-              {t('profile.looking')}
-            </div>
-          );
-        } else if (item === 'lookingForAJob' && !profile.lookingForAJob) {
-          return <div key={uuidv4()}>{t('profile.notLooking')}</div>;
-        } else if (
-          item === 'lookingForAJobDescription' &&
-          profile.lookingForAJob
-        ) {
-          return (
-            <div key={uuidv4()}>
-              <span className={classes.property}>
-                {t('profile.description')}:{' '}
-              </span>
-              <span className={classes.value}>
-                {profile.lookingForAJobDescription ?? '-'}
-              </span>
-            </div>
-          );
-        } else if (item === 'contacts') {
-          return (
-            <div key={uuidv4()}>
-              <span className={classes.property}>{t('profile.contacts')}</span>:
-              {Object.keys(profile['contacts']).map((elem) => (
-                <div key={uuidv4()}>
-                  <span className={classes.contact}>{elem}: </span>
-                  {profile['contacts'][elem as keyof ProfileType['contacts']] ||
-                    ' - '}
-                </div>
-              ))}
-            </div>
-          );
-        }
-         return '';
-      })}
-    </div>
+      {links.length > 0 && (
+        <section className={classes.links}>
+          <h2>{t('settings.links')}</h2>
+          {links.map(({ key, icon }) => {
+            const value = contacts[key]?.trim() ?? '';
+            const href = contactUrl(value);
+
+            return (
+              <div className={classes.contact} key={key}>
+                {icon}
+                {href ? (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    {value.replace(/^https?:\/\//i, '')}
+                  </a>
+                ) : (
+                  <span>{value}</span>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
+    </aside>
   );
 };
 

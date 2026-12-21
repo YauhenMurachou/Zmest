@@ -2,16 +2,29 @@ import * as Yup from 'yup';
 
 import i18n from 'src/i18n';
 
-const isDomain = /(^(\w[a-z\d-]*\.)+[a-z]{2,}$)/i;
 const { t } = i18n;
+
+const contactPattern = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}([/?#]\S*)?$/i;
+
+export const contactUrl = (value: string) => {
+  if (!contactPattern.test(value)) {
+    return null;
+  }
+  return /^https?:/i.test(value) ? value : `https://${value}`;
+};
 
 const validateContact = Yup.string()
   .trim()
   .nullable()
-  .matches(isDomain, t('validation.domain') as string);
+  .matches(contactPattern, {
+    message: 'validation.domain',
+    excludeEmptyString: true,
+  });
+
+export const profileTextLimit = 25;
 const longStringValidate = Yup.string()
   .trim()
-  .max(25, t('validation.long') as string);
+  .max(profileTextLimit, 'validation.long');
 
 export const newPostSchema = Yup.object().shape({
   newPost: Yup.string()
@@ -19,11 +32,12 @@ export const newPostSchema = Yup.object().shape({
     .max(30, 'Too Long Post, maximum length 30 symbols!'),
 });
 
-export const profielValidationSchema = Yup.object().shape({
+export const profileValidationSchema = Yup.object().shape({
   fullName: Yup.string()
     .trim()
-    .max(15, t('validation.long') as string)
-    .required(t('validation.required') as string),
+    .min(3, 'validation.short')
+    .max(100, 'validation.long')
+    .required('validation.required'),
   aboutMe: longStringValidate,
   lookingForAJob: Yup.boolean(),
   lookingForAJobDescription: longStringValidate,
@@ -77,26 +91,24 @@ export const registerValidationSchema = Yup.object().shape({
     .required(t('validation.required') as string),
 });
 
-export const isProfileFormChanged = <T extends { [key: string]: any }>(
-  values: T,
-  initialValues: T
+type ProfileFields = {
+  [name: string]: string | boolean | null | ProfileFields;
+};
+
+export const isProfileFormChanged = (
+  values: ProfileFields,
+  initialValues: ProfileFields
 ): boolean =>
   Object.entries(values).some(([key, field]) => {
     const initial = initialValues[key];
-
-    if (typeof field === 'string') {
-      return (
-        field.trim() !== (typeof initial === 'string' ? initial.trim() : '')
+    if (field && typeof field === 'object') {
+      return isProfileFormChanged(
+        field,
+        initial && typeof initial === 'object' ? initial : {}
       );
     }
-
     if (typeof field === 'boolean') {
-      return field !== (typeof initial === 'boolean' ? initial : false);
+      return field !== initial;
     }
-
-    if (typeof field === 'object') {
-      return field && isProfileFormChanged(field, initial || {});
-    }
-
-    return false;
+    return (field?.trim() ?? '') !== (typeof initial === 'string' ? initial.trim() : '');
   });

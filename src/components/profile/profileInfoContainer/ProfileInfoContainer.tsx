@@ -1,23 +1,22 @@
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { Button } from '@mui/material';
 import { FC, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import FollowButtons from 'src/components/common/atoms/followButtons/FollowButtons';
-import Loader from 'src/components/common/atoms/loader/Loader';
 import ChangeAvatar from 'src/components/common/molecules/changeAvatar/ChangeAvatar';
 import DialogModalWrapper from 'src/components/common/molecules/dialogModalWrapper/DialogModalWrapper';
+import ProfileSummary from 'src/components/common/molecules/profileSummary/ProfileSummary';
 import ProfileStatus from 'src/components/common/molecules/profilleStatus/ProfileStatus';
-import ProfileInfo from 'src/components/common/organisms/profileInfo/ProfileInfo';
-import avatar from 'src/images/avatar.png';
 import { RootState } from 'src/redux/redux-store';
 import {
   followUsersThunkCreator,
   getUsersThunkCreator,
   unfollowUsersThunkCreator,
 } from 'src/redux/usersReducer';
-import { ProfileType, UserType } from 'src/types';
+import { ProfileType, SaveProfilePhoto } from 'src/types';
 
 import classes from './ProfileInfoContainer.module.css';
 
@@ -26,7 +25,7 @@ type Props = {
   status: string;
   isOwner: boolean;
   updateStatus: (status: string) => void;
-  sendPhoto: (file: string | Blob) => void;
+  sendPhoto: SaveProfilePhoto;
 };
 
 const ProfileInfoContainer: FC<Props> = ({
@@ -62,70 +61,71 @@ const ProfileInfoContainer: FC<Props> = ({
       ? users.find((user) => user.id === profile.userId)
       : undefined;
 
-  if (!profile) {
-    return <Loader />;
-  }
-
   return (
-    <div className={classes.container}>
-      <div className={classes.avatarContainer}>
-        <div>
-          <img
-            alt="photos"
-            src={profile.photos?.large ?? avatar}
-            className={classes.avatar}
-          />
-          {isOwner && (
-            <ChangeAvatar
-              sendPhoto={sendPhoto}
-              isAvatar={!!profile.photos?.large}
-            />
-          )}
-          {!isOwner && (
-            <div className={classes.buttons}>
-              <FollowButtons
-                followingInProgress={followingInProgress}
-                unfollowUsers={() => {
-                  dispatch(unfollowUsersThunkCreator(user?.id as number));
-                }}
-                followUsers={() => {
-                  dispatch(followUsersThunkCreator(user?.id as number));
-                }}
-                user={user ?? ({} as UserType)}
+    <>
+      <ProfileSummary
+        profile={profile}
+        actions={
+          isOwner ? (
+            <>
+              <ChangeAvatar
+                sendPhoto={sendPhoto}
+                isAvatar={Boolean(
+                  profile.photos?.large || profile.photos?.small
+                )}
               />
-              {user?.followed && (
-                <Button variant="contained" onClick={handleDialogOpen}>
-                  {t('users.message')}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-        <div className={classes.statusContainer}>
-          <div className={classes.fullName}>{profile.fullName}</div>
-          <ProfileStatus
-            isOwner={isOwner}
-            status={status}
-            updateStatus={isOwner ? updateStatus : undefined}
-          />
-        </div>
-      </div>
-      <div className={classes.infoContainer}>
-        <ProfileInfo profile={profile} />
-        {isOwner && (
-          <Button variant="contained">
-            <NavLink to="/Settings">{t('profile.edit')}</NavLink>
-          </Button>
-        )}
-      </div>
-      <DialogModalWrapper
-        isDialogOpen={isDialogOpen}
-        setPopperOpen={setPopperOpen}
-        handleDialogOpen={handleDialogOpen}
-        companion={user as UserType}
-        isPopperOpen={isPopperOpen}
-      />
-    </div>
+              <Button
+                variant="contained"
+                disableElevation
+                className={classes.edit}
+                component={Link}
+                to="/Settings"
+                startIcon={<EditOutlinedIcon />}
+              >
+                {t('profile.edit')}
+              </Button>
+            </>
+          ) : (
+            user && (
+              <>
+                <FollowButtons
+                  followingInProgress={followingInProgress}
+                  unfollowUsers={(id) =>
+                    dispatch(unfollowUsersThunkCreator(id))
+                  }
+                  followUsers={(id) => dispatch(followUsersThunkCreator(id))}
+                  user={user}
+                />
+                {user.followed && (
+                  <Button
+                    type="button"
+                    variant="contained"
+                    onClick={handleDialogOpen}
+                  >
+                    {t('users.message')}
+                  </Button>
+                )}
+              </>
+            )
+          )
+        }
+      >
+        <ProfileStatus
+          isOwner={isOwner}
+          status={status}
+          updateStatus={isOwner ? updateStatus : undefined}
+        />
+      </ProfileSummary>
+      {!isOwner && user && (
+        <DialogModalWrapper
+          isDialogOpen={isDialogOpen}
+          setPopperOpen={setPopperOpen}
+          handleDialogOpen={handleDialogOpen}
+          companion={user}
+          isPopperOpen={isPopperOpen}
+        />
+      )}
+    </>
   );
 };
 

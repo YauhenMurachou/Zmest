@@ -2,8 +2,8 @@
   "header": {
     "near": "zmest",
     "social": "social network",
-    "english": "english",
-    "belarusian": "belarusian",
+    "english": "English",
+    "belarusian": "Belarusian",
     "signin": "You signed in as",
     "signout": "Log out",
     "choose": "Choose language",
@@ -15,33 +15,47 @@
   "navbar": {
     "profile": "My profile",
     "dialogs": "Dialogs",
-    "photos": "Photos",
     "settings": "Settings",
     "friends": "Friends",
     "users": "Users",
-    "chat": "Chat"
+    "chat": "Chat",
+    "menu": "Menu",
+    "open": "Open menu",
+    "close": "Close menu"
   },
   "profile": {
-    "posts": "I gave you back the wall",
+    "posts": "Posts",
     "addPost": "Add post",
     "removePost": "Remove post",
     "newPost": "New post",
-    "looking": "I am looking for a job!",
-    "notLooking": "I am NOT looking for a job",
-    "edit": "Edit info",
+    "looking": "Open to work",
+    "notLooking": "Not looking for work",
+    "edit": "Edit profile",
     "save": "Save changes",
     "back": "Back to profile",
     "summary": "Summary",
     "contacts": "Contacts",
     "description": "Job description",
-    "about": "About"
+    "about": "About",
+    "loading": "Loading profile"
   },
   "avatar": {
+    "saving": "Saving…",
+    "tooLarge": "Choose an image up to 5 MB.",
+    "uploadFailed": "Could not save your photo. Try a JPEG, PNG or WebP image.",
+    "deleteFailed": "Could not remove your photo. Please try again.",
     "change": "Change photo",
     "new": "Add new",
     "delete": "Delete"
   },
   "chat": {
+    "title": "General chat",
+    "connecting": "Connecting to chat…",
+    "empty": "No messages yet. Start the conversation!",
+    "unavailable": "Couldn’t connect to chat.",
+    "retry": "Retry",
+    "sendFailed": "Couldn’t send your message. Please try again.",
+    "tooLong": "Messages can contain up to 2,000 characters.",
     "send": "send",
     "enter": "Enter your message",
     "delete": "Delete message",
@@ -57,8 +71,7 @@
     "password": "Password",
     "remember": "Remember me",
     "account": "Don't have an account?",
-    "error": "Login failed. Please check your credentials.",
-    "redirect": "You will be redirected to an external service for registration"
+    "error": "Login failed. Please check your credentials."
   },
   "register": {
     "title": "Create account",
@@ -74,7 +87,7 @@
     "private": "Chat with friends in private messages",
     "chat": "Chat with everyone in the general chat",
     "upload": "Upload avatar and personal info",
-    "post": "Publish posts and photos"
+    "post": "Publish posts"
   },
   "users": {
     "message": "Message",
@@ -113,13 +126,35 @@
   },
   "status": {
     "status": "Status",
-    "click": "Click for changing"
+    "click": "Edit status",
+    "add": "Add a status"
   },
   "settings": {
-    "edit": "edit information about yourself",
-    "title": "Editing personal information",
-    "job": "Are you looking for a job",
-    "fullName": "Full name"
+    "title": "Personal information",
+    "fullName": "Full name",
+    "about": "About me",
+    "aboutPlaceholder": "Write a short bio",
+    "job": "Looking for a job",
+    "jobPlaceholder": "What role are you looking for?",
+    "links": "Social links",
+    "linkPlaceholder": "Add a link",
+    "contacts": {
+      "website": "Website",
+      "github": "GitHub",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "twitter": "Twitter",
+      "youtube": "YouTube",
+      "vk": "VK",
+      "mainLink": "Main link"
+    },
+    "loading": "Loading settings",
+    "loadFailed": "Couldn’t load your profile.",
+    "retry": "Retry",
+    "saveFailed": "Couldn’t save your changes. Please try again.",
+    "saving": "Saving…",
+    "saved": "Changes saved",
+    "reset": "Discard changes"
   },
   "posts": {
     "newPost": "New post",
@@ -130,6 +165,12 @@
     "editPost": "Edit post",
     "saving": "Saving...",
     "empty": "No posts yet.",
-    "confirmDelete": "Delete this post?"
+    "confirmDelete": "Delete this post?",
+    "prompt": "What’s on your mind?",
+    "cancel": "Cancel",
+    "saveFailed": "Couldn’t save this post. Please try again.",
+    "loading": "Loading posts",
+    "loadFailed": "Couldn’t load posts.",
+    "deleteFailed": "Couldn’t delete this post. Please try again."
   }
 }

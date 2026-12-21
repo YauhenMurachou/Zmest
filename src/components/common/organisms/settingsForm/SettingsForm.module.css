@@ -1,55 +1,198 @@
-.formWrapper {
-	display: flex;
-	flex-direction: column;
-	flex-wrap: wrap;
-	row-gap: 0.5rem;
-	padding: 1rem;
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--panel-gap);
 }
 
-.title {
-	margin: 0 auto 1rem auto;
-	text-align: center;
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-canvas);
+  padding: 2rem 0 1rem;
+  margin-bottom: -1rem;
+  display: grid;
+  gap: 0.75rem;
 }
 
-.property {
-	color: var(--grey-light-2);
-	width: 50%;
-	text-align: center;
-	margin: 0 auto;
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
 }
 
-.property :global .MuiTextField-root {
-	margin: 0 auto;
-	width: 100%;
+.actions h1 {
+  margin-right: auto;
+  font-size: 2rem;
+  letter-spacing: -0.04em;
 }
 
-.contactsWrapper {
-	display: flex;
-	flex-wrap: wrap;
-	width: 40%;
-	text-align: center;
-	margin: 0 auto;
-
+.actions .save {
+  background: var(--accent);
+  color: white;
+  padding: 0.625rem 1.125rem;
+  border-radius: 0.625rem;
+  letter-spacing: normal;
+  text-transform: none;
+  font-weight: 600;
 }
 
-.contacts :global .MuiTextField-root {
-	margin-left: 1rem;
+.actions .save:hover {
+  background: #453bc6;
+}
+
+.actions .save:disabled {
+  color: #6158a1;
+  background: #e4e2f9;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--panel-gap);
+}
+
+.columns h2 {
+  font-size: 1.1875rem;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+}
+
+.columns label {
+  color: #343c51;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+}
+
+.personal {
+  composes: panel from '../../ProfileLayout.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+}
+
+.field label {
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.field label span {
+  color: var(--text-muted);
+  font-size: var(--font-size-12);
+  font-weight: 400;
+}
+
+.job {
+  border-top: 1px solid var(--surface-border);
+  padding-top: 1rem;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.links {
+  composes: panel from '../../ProfileLayout.module.css';
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.links h2 {
+  margin-bottom: 0.5rem;
 }
 
 .contact {
-	font-size: 0.8rem;
-	color: var(--grey-light-2);
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
 }
 
-.contact :global .MuiFormHelperText-root,
-.property :global .MuiFormHelperText-root {
-	margin-top: 0;
+.contact label {
+  gap: 0.625rem;
 }
 
-.buttons {
-	padding-top: 1rem;
-	display: flex;
-	width: 50%;
-	justify-content: space-between;
-	margin: 0 auto;
+.contact svg {
+  font-size: 1.25rem;
+}
+
+.columns :global(.MuiOutlinedInput-root) {
+  border-radius: 0.625rem;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-14);
+  letter-spacing: normal;
+}
+
+.columns :global(.MuiOutlinedInput-root:not(.Mui-error, .Mui-focused)) fieldset {
+  border-color: #dce0ea;
+}
+
+.columns :global(.MuiOutlinedInput-root:hover:not(.Mui-error, .Mui-focused)) fieldset {
+  border-color: #a9b0c1;
+}
+
+.columns input {
+  padding: 0.65rem 0.875rem;
+}
+
+.columns input::placeholder,
+.columns textarea::placeholder {
+  color: #8790a4;
+  opacity: 1;
+}
+
+.columns input,
+.columns textarea {
+  scroll-margin-top: 9rem;
+}
+
+@container (max-width: 46rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .toolbar {
+    padding-top: 1.125rem;
+  }
+
+  .actions h1 {
+    font-size: 1.625rem;
+  }
+
+  .columns :global(.MuiOutlinedInput-root) {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .actions {
+    gap: 0.125rem;
+  }
+
+  .actions .save {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .contact {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 370px) {
+  .actions h1 {
+    font-size: 1.25rem;
+  }
+
+  .actions .save :global(.MuiButton-startIcon) {
+    display: none;
+  }
+
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

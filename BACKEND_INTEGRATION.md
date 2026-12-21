@@ -8,18 +8,36 @@ The backend is a RESTful API built with Node.js, Express, TypeScript, and Postgr
 
 ### Base URL Configuration
 
-Update the backend URL in `.env` file:
+Use the backend origin in `.env.local` for local development. The client adds `/api` once and the development proxy forwards it unchanged.
 
 ```env
 REACT_APP_API_URL=http://localhost:3000
 ```
 
-Or for production:
+For production, serve the app over HTTPS and set an HTTPS backend origin before building.
 ```env
 REACT_APP_API_URL=https://your-backend.railway.app
 ```
 
 The API instance is configured in `src/api/api.ts` and automatically uses this environment variable.
+
+## General chat
+
+Run `npm run migrate` in `be_zmest` before starting the updated backend. For
+local development run the API on port 3000 and the frontend with
+`PORT=3001 npm start`. General chat uses the same `REACT_APP_API_URL` origin
+as the REST API. Only loopback development supports plain WebSockets.
+
+The signed-in session requests a one-use ticket from `POST /api/chat/ticket`
+through the shared API client. The browser connects directly to `/api/chat`
+over WebSocket and submits the ticket in the first frame. Keep the bearer
+token out of WebSocket connections and URLs. The server sends an initial
+history of up to 100 messages, including an empty list for a new room, then
+streams new messages. The composer uses `POST /api/chat/messages` and clears
+the draft after the server saves it. Private dialogs still use `/api/dialogs`.
+
+For production, use one API process and forward WSS upgrades to it. See the
+backend deployment guide for the trusted proxy and `FRONTEND_URL` settings.
 
 ## Authentication
 
@@ -30,6 +48,7 @@ The backend uses JWT tokens stored in `localStorage`. The token is automatically
 - **POST** `/api/auth/register` - Register a new user
 - **POST** `/api/auth/login` - Login user
 - **GET** `/api/auth/me` - Get current authenticated user
+- **POST** `/api/auth/logout` - End the current session on the client
 
 ### Usage Example
 
@@ -124,20 +143,12 @@ deletePostMutation.mutate({
 
 ## API Response Types
 
-### Auth Response
+### Authentication responses
 
-```typescript
-{
-  user: {
-    id: number;
-    email: string;
-    username: string;
-    createdAt?: string;
-    updatedAt?: string;
-  };
-  token: string; // JWT token
-}
-```
+The shared client in [src/api/api.ts](./src/api/api.ts) defines the response types.
+[authApi.ts](./src/api/authApi.ts) unwraps successful results. Registration returns
+user data. Login returns a user ID and provides the session token. The current-user
+request provides the identity used to restore the session.
 
 ### Post
 
@@ -158,71 +169,42 @@ deletePostMutation.mutate({
 ```typescript
 {
   posts: Post[];
-  total?: number;
+  limit?: number;
+  offset?: number;
 }
 ```
 
 ## Token Management
 
 JWT tokens are automatically:
-- **Stored** in `localStorage` when you login or register
+- **Stored** in `localStorage` when the backend issues a token
 - **Added** to all API requests via axios interceptor (`Authorization: Bearer <token>`)
 - **Removed** from `localStorage` on logout or 401 errors
 - **Used** to authenticate protected routes
 
 ## Error Handling
 
-The API instance includes error handling:
-- **401 Unauthorized**: Automatically clears token and redirects to `/login`
-- All errors are properly typed and can be caught in mutation error handlers
+The shared client clears the token on HTTP 401. Handle unsuccessful result codes
+in domain clients and show errors in the affected form. Keep credentials and raw
+Axios errors out of logs.
 
-Example:
-```typescript
-const loginMutation = useLogin();
-loginMutation.mutate(
-  { email: 'user@example.com', password: 'password' },
-  {
-    onError: (error) => {
-      console.error('Login failed:', error);
-      // Handle error (show toast, etc.)
-    },
-    onSuccess: (data) => {
-      console.log('Login successful:', data.user);
-    },
-  }
-);
-```
+## API clients
 
-## Migration from Old API
+The Query hooks for authentication and posts and the Redux flows for users,
+profiles and dialogs share the same Axios client. Check the domain modules in
+[src/api](./src/api) for current request paths and response handling.
 
-The old API functions (`usersApi`, `profileApi`, `dialogsApi`) are still available but not used by the new React Query hooks. You can:
+## Health check
 
-1. **Keep both** during migration period
-2. **Gradually migrate** components to use new hooks
-3. **Remove old API files** once migration is complete
+Check the backend directly. The health route lives outside the API prefix.
 
-## Health Check
-
-The backend includes a health check endpoint:
-- **GET** `/health` - Health check endpoint
-
-You can use this to verify the backend is running:
-```typescript
-import { instance } from 'src/api/api';
-
-const checkHealth = async () => {
-  try {
-    const response = await instance.get('/health');
-    console.log('Backend is healthy:', response.data);
-  } catch (error) {
-    console.error('Backend health check failed:', error);
-  }
-};
+```bash
+curl --fail http://localhost:3000/health
 ```
 
 ## Next Steps
 
-1. **Set up environment variable**: Create `.env` file with your backend URL
+1. **Set up environment variable**: Set the backend origin in `.env.local`
 2. **Test authentication**: Try registering and logging in
 3. **Test posts**: Create, read, update, and delete posts
 4. **Update components**: Migrate your components to use the new hooks

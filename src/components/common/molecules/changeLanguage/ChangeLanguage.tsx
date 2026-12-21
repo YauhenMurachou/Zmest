@@ -1,75 +1,50 @@
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LanguageIcon from '@mui/icons-material/Language';
-import { Button, Popover, Tooltip } from '@mui/material';
-import React, { FC, MouseEvent, useCallback, useState } from 'react';
+import { Button, Menu, MenuItem } from '@mui/material';
+import { FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import classes from './ChangeLanguage.module.css';
 
-import styles from 'src/components/common/molecules/changeAvatar/ChangeAvatar.module.css';
-
-const ChangeLanguage: FC = React.memo(() => {
-  const [anchorEl, setAnchorEl] = useState<(EventTarget & HTMLElement) | null>(
-    null
-  );
-  const [open, setOpen] = useState(false);
+const ChangeLanguage: FC = () => {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const { t, i18n } = useTranslation();
-
-  const handleOpen = useCallback((e: MouseEvent<HTMLLabelElement>) => {
-    e.preventDefault();
-    setAnchorEl(e.currentTarget);
-    setOpen((prev) => !prev);
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setAnchorEl(null);
-    setOpen(false);
-  }, []);
-
-  const changeLanguage = useCallback(
-    (lng: string) => {
-      i18n.changeLanguage(lng);
-      handleClose();
-    },
-    [i18n, handleClose]
-  );
+  const language = i18n.resolvedLanguage ?? 'en';
 
   return (
     <>
-      <Tooltip title={t('header.choose') as string} arrow>
-        <span onClick={handleOpen} role="button" className={classes.language}>
-          <LanguageIcon />
-        </span>
-      </Tooltip>
-      <Popover
-        open={open}
-        anchorEl={anchorEl}
-        onClose={handleClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'left',
-        }}
+      <Button
+        type="button"
+        className={classes.language}
+        onClick={(event) => setAnchor(event.currentTarget)}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchor)}
+        aria-label={t('header.choose') ?? ''}
       >
-        <div className={styles.popoverWrapper}>
-          <Button
-            variant="contained"
-            component="label"
-            onClick={() => changeLanguage('by')}
-            disabled={i18n.language === 'by'}
+        <LanguageIcon fontSize="small" />
+        <span>{language}</span>
+        <ExpandMoreIcon fontSize="small" />
+      </Button>
+      <Menu
+        anchorEl={anchor}
+        open={Boolean(anchor)}
+        onClose={() => setAnchor(null)}
+      >
+        {['en', 'by'].map((code) => (
+          <MenuItem
+            key={code}
+            selected={language === code}
+            onClick={() => {
+              void i18n.changeLanguage(code);
+              setAnchor(null);
+            }}
           >
-            {t('header.belarusian')}
-          </Button>
-          <Button
-            variant="contained"
-            component="label"
-            onClick={() => changeLanguage('en')}
-            disabled={i18n.language === 'en'}
-          >
-            {t('header.english')}
-          </Button>
-        </div>
-      </Popover>
+            {t(code === 'en' ? 'header.english' : 'header.belarusian')}
+          </MenuItem>
+        ))}
+      </Menu>
     </>
   );
-});
+};
 
 export default ChangeLanguage;

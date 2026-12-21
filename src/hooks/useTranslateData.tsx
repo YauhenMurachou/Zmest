@@ -1,15 +1,14 @@
-import AccountBoxIcon from '@mui/icons-material/AccountBox';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
 import ConnectWithoutContactIcon from '@mui/icons-material/ConnectWithoutContact';
 import Diversity2Icon from '@mui/icons-material/Diversity2';
 import FaceIcon from '@mui/icons-material/Face';
-import GroupIcon from '@mui/icons-material/Group';
-import HandshakeIcon from '@mui/icons-material/Handshake';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
+import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
-import PhotoIcon from '@mui/icons-material/Photo';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PostAddIcon from '@mui/icons-material/PostAdd';
-import SettingsIcon from '@mui/icons-material/Settings';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { useTranslation } from 'react-i18next';
 
 export const useTranslateData = () => {
@@ -17,7 +16,7 @@ export const useTranslateData = () => {
   const navBarData = [
     {
       path: '',
-      icon: <AccountBoxIcon />,
+      icon: <PersonOutlineIcon />,
       text: i18n.t('navbar.profile'),
     },
     {
@@ -26,23 +25,18 @@ export const useTranslateData = () => {
       text: i18n.t('navbar.dialogs'),
     },
     {
-      path: '/Photos',
-      icon: <PhotoIcon />,
-      text: i18n.t('navbar.photos'),
-    },
-    {
       path: '/Settings',
-      icon: <SettingsIcon />,
+      icon: <SettingsOutlinedIcon />,
       text: i18n.t('navbar.settings'),
     },
     {
       path: '/Users',
-      icon: <GroupIcon />,
+      icon: <PeopleOutlineIcon />,
       text: i18n.t('navbar.users'),
     },
     {
       path: '/Friends',
-      icon: <HandshakeIcon />,
+      icon: <FavoriteBorderIcon />,
       text: i18n.t('navbar.friends'),
     },
     {

@@ -1,6 +1,6 @@
 .messagesWrapper {
-	overflow-y: scroll;
-	height: calc(100vh - 13.475rem);
+	overflow-y: auto;
+	flex: 1;
 }
 
 .avatar {
@@ -42,6 +42,8 @@
 }
 
 .message {
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
 	font-size: 0.9rem;
 }
 

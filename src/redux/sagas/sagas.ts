@@ -1,6 +1,5 @@
 import { all, call, put, takeEvery } from 'redux-saga/effects';
 import { dialogsApi } from 'src/api/dialogsApi';
-import { photoSagaApi } from 'src/api/photosApi';
 import { usersApi } from 'src/api/usersApi';
 import {
   allDialogsGet,
@@ -14,7 +13,6 @@ import {
   startDialogAction,
 } from 'src/redux/dialogsReducer';
 import { friendsGet, getFriendsAction } from 'src/redux/friendsReducer';
-import { SagaPhoto, sagaPhotosAdded } from 'src/redux/photosReducer';
 import {
   Dialog,
   FriendsType,
@@ -23,11 +21,6 @@ import {
   MessageType,
   NewMessage,
 } from 'src/types';
-
-function* getPhotos() {
-  const photoSaga: SagaPhoto[] = yield call(() => photoSagaApi.getPhotos());
-  yield put(sagaPhotosAdded(photoSaga));
-}
 
 function* getAllDialogs() {
   const allDialogs: Dialog[] = yield call(() => dialogsApi.getAllDialogs());
@@ -75,10 +68,6 @@ function* getFriends() {
   yield put(friendsGet(friends.items));
 }
 
-function* photoSaga() {
-  yield takeEvery('PHOTOS_REQUESTED', getPhotos);
-}
-
 function* dialogsSaga() {
   yield takeEvery(getDialogsAction, getAllDialogs);
 }
@@ -106,7 +95,6 @@ function* getFriendsSaga() {
 
 export function* rootSaga() {
   yield all([
-    photoSaga(),
     dialogsSaga(),
     getMessagesSaga(),
     sendMessageSaga(),
