@@ -5,6 +5,12 @@ module.exports = function (app) {
   // Note: In Create React App, environment variables must start with REACT_APP_
   const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 
+  const { protocol, hostname } = new URL(backendUrl);
+  const localHttp = protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+  if (protocol !== 'https:' && !localHttp) {
+    throw new Error('Use HTTPS for a remote development API.');
+  }
+
   console.log('Proxy configured: /api →', backendUrl);
 
   app.use(
@@ -12,7 +18,7 @@ module.exports = function (app) {
     createProxyMiddleware({
       target: backendUrl,
       changeOrigin: true,
-      secure: false,
+      secure: true,
       logLevel: process.env.NODE_ENV === 'development' ? 'debug' : 'warn',
       onProxyReq: (proxyReq, req, res) => {
         if (process.env.NODE_ENV === 'development') {
@@ -38,7 +44,7 @@ module.exports = function (app) {
     createProxyMiddleware({
       target: backendUrl,
       changeOrigin: true,
-      secure: false,
+      secure: true,
       logLevel: process.env.NODE_ENV === 'development' ? 'debug' : 'warn',
       onProxyReq: (proxyReq, req, res) => {
         if (process.env.NODE_ENV === 'development') {
@@ -64,7 +70,7 @@ module.exports = function (app) {
     createProxyMiddleware({
       target: backendUrl,
       changeOrigin: true,
-      secure: false, // Set to true if using HTTPS
+      secure: true,
       logLevel: process.env.NODE_ENV === 'development' ? 'debug' : 'warn',
       onProxyReq: (proxyReq, req, res) => {
         // Log proxied requests in development

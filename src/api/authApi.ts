@@ -78,8 +78,6 @@ export const authApi = {
       params
     );
 
-    console.log('respose,data', response.data);
-
     if (response.data.resultCode !== ResultCodeEnum.Success) {
       const errorMessage = response.data.messages?.[0] || 'Login failed';
       throw new Error(errorMessage);

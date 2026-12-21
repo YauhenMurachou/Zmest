@@ -6,7 +6,7 @@ import axios, { AxiosError } from 'axios';
 const BACKEND_URL =
   process.env.NODE_ENV === 'development'
     ? '' // Use relative path in development (proxy will handle it)
-    : process.env.REACT_APP_API_URL || 'http://localhost:3000';
+    : process.env.REACT_APP_API_URL;
 
 export enum ResultCodeEnum {
   Success = 0,
@@ -24,6 +24,15 @@ export const api = axios.create({
 // Request interceptor to add JWT token
 api.interceptors.request.use(
   (config) => {
+    if (process.env.NODE_ENV === 'production') {
+      if (
+        window.location.protocol !== 'https:' ||
+        !BACKEND_URL ||
+        new URL(BACKEND_URL).protocol !== 'https:'
+      ) {
+        throw new Error('Production requests require an HTTPS page and HTTPS API URL.');
+      }
+    }
     const token = localStorage.getItem('token');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
