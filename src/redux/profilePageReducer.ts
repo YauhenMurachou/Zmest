@@ -125,7 +125,10 @@ export const setUserProfileThunkCreator =
 export const editProfileThunkCreator =
   (
     changes: EditProfileType
-  ): CommonThunkType<ProfileActionsTypes | AuthActionsType> =>
+  ): CommonThunkType<
+    ProfileActionsTypes | AuthActionsType,
+    ReturnType<typeof profileApi.editProfileInfo>
+  > =>
   async (dispatch, getState) => {
     const { userId } = getState().auth;
     if (userId === null) {
@@ -133,13 +136,9 @@ export const editProfileThunkCreator =
     }
 
     const result = await profileApi.editProfileInfo(changes);
-    if (result.resultCode !== ResultCodeEnum.Success) {
-      throw new Error('Profile update failed');
-    }
-
     const { auth, profilePage } = getState();
-    if (auth.userId !== userId) {
-      return;
+    if (result.resultCode !== ResultCodeEnum.Success || auth.userId !== userId) {
+      return result;
     }
 
     if (profilePage.profile?.userId === userId) {
@@ -161,6 +160,7 @@ export const editProfileThunkCreator =
       );
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.me });
     }
+    return result;
   };
 
 export const getStatusThunkCreator =

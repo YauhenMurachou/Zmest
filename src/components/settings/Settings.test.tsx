@@ -130,6 +130,60 @@ test('opens the owner’s form directly, keeps a failed draft and commits only a
   expect(save.hasAttribute('disabled')).toBe(true);
 });
 
+test('shows server errors on the affected fields and keeps rejected edits out of Redux', async () => {
+  jest.spyOn(profileApi, 'getProfile').mockResolvedValue(profile);
+  const nameError = 'Username is already taken';
+  const linkError = 'Invalid URL for contacts.github';
+  jest
+    .spyOn(profileApi, 'editProfileInfo')
+    .mockResolvedValueOnce({
+      resultCode: ResultCodeEnum.Error,
+      messages: [nameError, linkError],
+      data: {},
+    })
+    .mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 400, data: { message: 'Invalid fullName' } },
+    });
+  const store = await mount();
+  const name = screen.getByLabelText('Full name');
+  const github = screen.getByLabelText('GitHub');
+  const save = screen.getByRole('button', { name: 'Save changes' });
+
+  await act(async () => {
+    fireEvent.change(name, { target: { value: 'Alex M' } });
+    fireEvent.change(github, { target: { value: 'github.com/alex' } });
+  });
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(screen.getByRole('alert').textContent).toBe(
+    `${nameError} ${linkError}`
+  );
+  expect(name.getAttribute('aria-describedby')).toBe(
+    screen.getByText(nameError).id
+  );
+  expect(github.getAttribute('aria-describedby')).toBe(
+    screen.getByText(linkError).id
+  );
+  expect(save.hasAttribute('disabled')).toBe(true);
+
+  await act(async () => {
+    fireEvent.change(name, { target: { value: 'Alex N' } });
+    fireEvent.change(github, { target: { value: '' } });
+  });
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(save.hasAttribute('disabled')).toBe(false);
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(screen.getByRole('alert').textContent).toBe('Invalid fullName');
+  expect(name.getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getByDisplayValue('Alex N')).toBe(name);
+  expect(store.getState().auth.login).toBe('Alex');
+  expect(store.getState().profilePage.profile).toEqual(profile);
+});
+
 test('allows retry without exposing a previously viewed profile', async () => {
   jest
     .spyOn(profileApi, 'getProfile')

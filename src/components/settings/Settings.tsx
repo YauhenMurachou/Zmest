@@ -12,7 +12,7 @@ import {
   sendPhotoThunkCreator,
   setUserProfileThunkCreator,
 } from 'src/redux/profilePageReducer';
-import store, { RootState } from 'src/redux/redux-store';
+import { AppDispatch, RootState } from 'src/redux/redux-store';
 
 import classes from './Settings.module.css';
 
@@ -23,7 +23,7 @@ const Settings: FC = () => {
     (state: RootState) => state.auth
   );
   const profile = useSelector((state: RootState) => state.profilePage.profile);
-  const dispatch = useDispatch<typeof store.dispatch>();
+  const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const [loadFailed, setLoadFailed] = useState(false);
 

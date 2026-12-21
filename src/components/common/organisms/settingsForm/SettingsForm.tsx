@@ -1,11 +1,13 @@
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import { Alert, Button, IconButton, TextField, Tooltip } from '@mui/material';
-import { Field, Form, Formik } from 'formik';
+import axios from 'axios';
+import { Field, Form, Formik, FormikHelpers } from 'formik';
 import { Switch, TextFieldProps, fieldToTextField } from 'formik-mui';
 import { FC, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ApiError, ApiResponse, ResultCodeEnum } from 'src/api/api';
 import { contactFields } from 'src/components/common/organisms/profileInfo/contactFields';
 import { EditProfileType } from 'src/types';
 import {
@@ -17,9 +19,36 @@ import {
 import classes from './SettingsForm.module.css';
 
 type Props = {
-  onSubmit: (values: EditProfileType) => Promise<void>;
+  onSubmit: (values: EditProfileType) => Promise<ApiResponse<unknown>>;
   editProfile: EditProfileType;
   children: ReactNode;
+};
+
+type ErrorResponse = Partial<Pick<ApiResponse<unknown>, 'messages'> & ApiError>;
+
+const profileFields = [
+  { name: 'fullName', pattern: /\b(fullName|username)\b/i },
+  { name: 'aboutMe', pattern: /\baboutMe\b/i },
+  {
+    name: 'lookingForAJobDescription',
+    pattern: /\blookingForAJobDescription\b/i,
+  },
+  ...contactFields.map(({ key }) => ({
+    name: `contacts.${key}`,
+    pattern: new RegExp(`\\b${key}\\b`, 'i'),
+  })),
+];
+
+const getSaveMessages = (response?: ErrorResponse): string[] => {
+  const { messages, message, error } = response ?? {};
+  const hasText = (value: unknown): value is string =>
+    typeof value === 'string' && value.trim().length > 0;
+  const details = Array.isArray(messages) ? messages.filter(hasText) : [];
+  if (details.length) {
+    return details;
+  }
+  const description = [message, error].find(hasText);
+  return description ? [description] : [];
 };
 
 const ProfileField: FC<TextFieldProps> = (props) => {
@@ -30,7 +59,11 @@ const ProfileField: FC<TextFieldProps> = (props) => {
     <TextField
       {...field}
       value={value ?? ''}
-      helperText={typeof helperText === 'string' ? t(helperText) : undefined}
+      helperText={
+        typeof helperText === 'string' && helperText.startsWith('validation.')
+          ? t(helperText)
+          : helperText
+      }
       fullWidth
       size="small"
     />
@@ -40,27 +73,63 @@ const ProfileField: FC<TextFieldProps> = (props) => {
 const SettingsForm: FC<Props> = ({ onSubmit, editProfile, children }) => {
   const { t } = useTranslation();
 
+  const handleSubmit = async (
+    values: EditProfileType,
+    { resetForm, setFieldError, setStatus }: FormikHelpers<EditProfileType>
+  ) => {
+    setStatus(undefined);
+    const changes = { ...values, fullName: values.fullName.trim() };
+    let response: ErrorResponse | undefined;
+    try {
+      const result = await onSubmit(changes);
+      if (result.resultCode === ResultCodeEnum.Success) {
+        resetForm({ values: changes });
+        setStatus('saved');
+        return;
+      }
+      response = result;
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        response = error.response?.data;
+      }
+    }
+
+    const messages = getSaveMessages(response);
+    for (const { name, pattern } of profileFields) {
+      const errors = messages.filter((message) => pattern.test(message));
+      if (errors.length) {
+        setFieldError(name, errors.join(' '));
+      }
+    }
+    setStatus({ messages });
+  };
+
   return (
     <Formik
       initialValues={editProfile}
       validationSchema={profileValidationSchema}
-      onSubmit={async (values, { resetForm, setStatus }) => {
-        setStatus(undefined);
-        try {
-          const changes = { ...values, fullName: values.fullName.trim() };
-          await onSubmit(changes);
-          resetForm({ values: changes });
-          setStatus('saved');
-        } catch {
-          setStatus('error');
-        }
-      }}
+      onSubmit={handleSubmit}
     >
-      {({ dirty, initialValues, isSubmitting, isValid, status, values }) => {
+      {({
+        dirty,
+        initialValues,
+        isSubmitting,
+        isValid,
+        setStatus,
+        status,
+        values,
+      }) => {
         const changed = dirty && isProfileFormChanged(values, initialValues);
 
         return (
-          <Form className={classes.form}>
+          <Form
+            className={classes.form}
+            onChange={() => {
+              if (status) {
+                setStatus(undefined);
+              }
+            }}
+          >
             <div className={classes.toolbar}>
               <div className={classes.actions}>
                 <h1>{t('navbar.settings')}</h1>
@@ -86,8 +155,10 @@ const SettingsForm: FC<Props> = ({ onSubmit, editProfile, children }) => {
                   {t(isSubmitting ? 'settings.saving' : 'profile.save')}
                 </Button>
               </div>
-              {status === 'error' && (
-                <Alert severity="error">{t('settings.saveFailed')}</Alert>
+              {status?.messages && (
+                <Alert severity="error">
+                  {status.messages.join(' ') || t('settings.saveFailed')}
+                </Alert>
               )}
               {status === 'saved' && !dirty && (
                 <Alert severity="success" role="status">
