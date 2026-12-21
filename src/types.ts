@@ -29,6 +29,8 @@ export type ProfileType = {
   photos: { small: string | null; large: string | null } | null;
 };
 
+export type SaveProfilePhoto = (file: File | null) => Promise<void>;
+
 export type EditProfileType = Omit<ProfileType, 'userId' | 'photos'>;
 
 type ContactsType = {
@@ -84,15 +86,14 @@ export type NewMessage = { id: number; body: string };
 
 export type ChatMessage = {
   userName: string;
-  photo: string;
+  photo: string | null;
   message: string;
   userId: number;
-  id?: string;
+  id: number;
   deleted?: boolean;
-  deletedMessage?: string;
 };
 
-export type ChatStatus = 'pending' | 'ready';
+export type ChatStatus = 'pending' | 'ready' | 'error';
 
 export type SeparateMessagesType = {
   [key: string]: MessageType[];

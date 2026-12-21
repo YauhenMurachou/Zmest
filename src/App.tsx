@@ -1,6 +1,7 @@
-import { FC, Suspense, lazy, useEffect } from 'react';
+import { Drawer, useMediaQuery } from '@mui/material';
+import { FC, Suspense, lazy, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Route, Switch, useLocation } from 'react-router-dom';
+import { Route, Switch } from 'react-router-dom';
 
 import CorseError from 'src/components/common/atoms/corseError/CorseError';
 import Loader from 'src/components/common/atoms/loader/Loader';
@@ -24,7 +25,6 @@ const Dialogs = lazy(() => import('./components/dialogs/Dialogs'));
 const StartPage = lazy(
   () => import('./components/common/atoms/startPage/StartPage')
 );
-const Photos = lazy(() => import('./components/photos/Photos'));
 const Settings = lazy(() => import('./components/settings/Settings'));
 const UsersContainer = lazy(() => import('./components/users/UsersContainer'));
 const Login = lazy(() => import('./components/login/Login'));
@@ -32,19 +32,30 @@ const Friends = lazy(() => import('./components/friends/Friends'));
 const ChatPage = lazy(() => import('./components/chat/ChatPageDefaultExport'));
 const NotFound = lazy(() => import('./components/not-found/NotFound'));
 
-const AppLayout: FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className={styles.appWrapper}>
-    <Header />
-    <Navbar />
-    <div className={styles.appWrapperContent}>{children}</div>
-  </div>
-);
+const AppLayout: FC<{ children: React.ReactNode }> = ({ children }) => {
+  const compact = useMediaQuery('(max-width: 760px)');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <div className={styles.appWrapper}>
+      <Header onOpenMenu={compact ? () => setMenuOpen(true) : undefined} />
+      {compact ? (
+        <Drawer open={menuOpen} onClose={closeMenu}>
+          <Navbar onClose={closeMenu} />
+        </Drawer>
+      ) : (
+        <Navbar />
+      )}
+      <div className={styles.appWrapperContent}>{children}</div>
+    </div>
+  );
+};
 
 const appRoutes = [
   { path: '/Dialogs/:id', component: DialogOpened },
   { path: '/Dialogs', exact: true, component: Dialogs },
   { path: '/Profile/:userId?', component: ProfileContainer },
-  { path: '/Photos', component: Photos },
   { path: '/Settings', component: Settings },
   { path: '/Users', component: UsersContainer },
   { path: '/Friends', component: Friends },
@@ -57,22 +68,24 @@ const App: FC = () => {
   const { isInitialized, isCorseError } = useSelector(
     (state: RootState) => state.appReducer
   );
-  const location = useLocation();
+  const chatUserId = useSelector((state: RootState) =>
+    state.auth.isAuth ? state.auth.userId : null
+  );
 
   useEffect(() => {
     dispatch(initializedThunkCreator());
   }, [dispatch]);
 
   useEffect(() => {
-    dispatch(startMessagesThunkCreator());
-  }, [dispatch, location]);
+    if (chatUserId === null) {
+      return;
+    }
 
-  useEffect(
-    () => () => {
+    dispatch(startMessagesThunkCreator());
+    return () => {
       dispatch(stopMessagesThunkCreator());
-    },
-    [dispatch, location]
-  );
+    };
+  }, [dispatch, chatUserId]);
 
   return (
     <MaterialProvider>

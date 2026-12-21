@@ -1,4 +1,10 @@
-import { api, profileAPI } from 'src/api/api';
+import {
+  ApiResponse,
+  Profile,
+  ResultCodeEnum,
+  api,
+  profileAPI,
+} from 'src/api/api';
 import { EditProfileType } from 'src/types';
 
 export const profileApi = {
@@ -25,14 +31,33 @@ export const profileApi = {
     return response.data;
   },
 
-  async sendPhoto(file: string | Blob) {
-    const formData = new FormData();
-    formData.append('image', file);
-    const response = await api.put(`/profile/photo`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+  async sendPhoto(file: File | null): Promise<Profile['photos']> {
+    let formData: FormData | undefined;
+    if (file) {
+      formData = new FormData();
+      formData.append('image', file);
+    }
+
+    const { data } = await api.request<ApiResponse<Pick<Profile, 'photos'>>>({
+      method: file ? 'PUT' : 'DELETE',
+      url: '/profile/photo',
+      data: formData,
     });
-    return response.data;
+
+    const photos = data.data?.photos;
+    if (data.resultCode !== ResultCodeEnum.Success || !photos) {
+      throw new Error('Profile photo update failed');
+    }
+
+    const valid = file
+      ? [photos.small, photos.large].every(
+          (url) => typeof url === 'string' && url.trim().length > 0
+        )
+      : photos.small === null && photos.large === null;
+    if (!valid) {
+      throw new Error('Invalid profile photo response');
+    }
+
+    return photos;
   },
 };

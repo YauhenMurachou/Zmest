@@ -1,8 +1,22 @@
-.subtitle {
-	font-size: 0.75rem;
-	color: var(--grey-light-2);
+.status {
+  background: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
-.status {
-	cursor: pointer;
+button.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  justify-self: start;
+  min-height: 1.5rem;
+  max-width: 100%;
+}
+
+button.status:hover {
+  color: var(--accent);
 }

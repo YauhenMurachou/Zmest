@@ -1,15 +1,7 @@
-import { Tooltip } from '@mui/material';
-import TextField from '@mui/material/TextField';
-import {
-  ChangeEvent,
-  MouseEventHandler,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-
-import i18n from 'src/i18n';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import { TextField } from '@mui/material';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import styles from './ProfileStatus.module.css';
 
@@ -19,101 +11,51 @@ type Props = {
   isOwner: boolean;
 };
 
-const ProfileStatus = ({
-  status: propsStatus,
-  updateStatus,
-  isOwner,
-}: Props) => {
-  const [editMode, setEditMode] = useState(false);
-  const [localStatus, setLocalStatus] = useState(propsStatus);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+const ProfileStatus = ({ status, updateStatus, isOwner }: Props) => {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!editMode) {
-      setLocalStatus(propsStatus);
+  if (!isOwner) {
+    return status ? <p className={styles.status}>{status}</p> : null;
+  }
+
+  if (draft === null) {
+    return (
+      <button
+        type="button"
+        className={styles.status}
+        onClick={() => setDraft(status)}
+        aria-label={t('status.click') ?? ''}
+      >
+        {status || t('status.add')}
+        <EditOutlinedIcon fontSize="inherit" />
+      </button>
+    );
+  }
+
+  const save = () => {
+    if (draft.trim() !== status) {
+      updateStatus?.(draft.trim());
     }
-  }, [propsStatus, editMode]);
-
-  const activateEditMode = useCallback(() => {
-    setEditMode(true);
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-    }
-    timerRef.current = setTimeout(() => {
-      setEditMode(false);
-    }, 3000);
-  }, []);
-
-  const deactivateEditMode = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setEditMode(false);
-  }, []);
-  useEffect(
-    () => () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    },
-    []
-  );
-
-  const handleBlurStatus = useCallback(() => {
-    const trimmedStatus = localStatus.trim();
-    if (updateStatus && trimmedStatus !== propsStatus) {
-      updateStatus(trimmedStatus);
-    }
-    deactivateEditMode();
-  }, [localStatus, propsStatus, updateStatus, deactivateEditMode]);
-
-  const onStatusChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setLocalStatus(e.target.value);
-  }, []);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        handleBlurStatus();
-      }
-    },
-    [handleBlurStatus]
-  );
+    setDraft(null);
+  };
 
   return (
-    <>
-      <div className={styles.subtitle}>{i18n.t('status.status')}</div>
-      {!editMode ? (
-        <Tooltip
-          title={isOwner ? (i18n.t('status.click') as string) : ''}
-          arrow
-          placement="bottom"
-        >
-          <span
-            onClick={
-              isOwner
-                ? (activateEditMode as MouseEventHandler<HTMLSpanElement>)
-                : undefined
-            }
-            role="button"
-            className={isOwner ? styles.status : undefined}
-          >
-            {propsStatus ?? '...'}
-          </span>
-        </Tooltip>
-      ) : null}
-      {isOwner && (editMode || !propsStatus) && (
-        <TextField
-          onBlur={handleBlurStatus}
-          onChange={onStatusChange}
-          value={localStatus}
-          autoFocus
-          variant="standard"
-          onKeyDown={handleKeyDown}
-        />
-      )}
-    </>
+    <TextField
+      autoFocus
+      variant="standard"
+      value={draft}
+      inputProps={{ 'aria-label': t('status.status') ?? '' }}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={save}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          save();
+        } else if (event.key === 'Escape') {
+          setDraft(null);
+        }
+      }}
+    />
   );
 };
 

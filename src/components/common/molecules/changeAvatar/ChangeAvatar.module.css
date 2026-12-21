@@ -1,10 +1,18 @@
-.changeAvatar :global .MuiButton-root {
-	background-color: rgba(0, 0, 0, 0.36);
-	text-transform: none;
+.changeAvatar :global(.MuiButton-root) {
+  background: var(--white-main);
+  border: 1px solid #d9deea;
+  border-radius: 0.625rem;
+  color: var(--text-primary);
+  font-weight: 500;
+  padding: 0.5rem 1rem;
+  line-height: 1.5;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
-.changeAvatar :global .MuiButton-root:hover {
-	background-color: rgba(0, 0, 0, 0.40);
+.changeAvatar :global(.MuiButton-root:hover) {
+  background: var(--surface-canvas);
+  border-color: var(--text-muted);
 }
 
 .popoverWrapper {
@@ -36,6 +44,6 @@
 	fill: var(--green-light);
 }
 
-.popoverWrapper label:last-child svg {
+.popoverWrapper button:last-child svg {
 	fill: var(--red-main);
 }

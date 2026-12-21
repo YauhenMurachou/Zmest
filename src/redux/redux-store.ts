@@ -8,7 +8,6 @@ import { authReducer } from 'src/redux/authReducer';
 import { chatReducer } from 'src/redux/chatReducer';
 import dialogsReducer from 'src/redux/dialogsReducer';
 import friendsReducer from 'src/redux/friendsReducer';
-import photosReducer from 'src/redux/photosReducer';
 import { profilePageReducer } from 'src/redux/profilePageReducer';
 import { rootSaga } from 'src/redux/sagas/sagas';
 import usersReducer from 'src/redux/usersReducer';
@@ -19,7 +18,6 @@ const reducer = combineReducers({
   auth: authReducer,
   appReducer: appReducer,
   chat: chatReducer,
-  photos: photosReducer,
   dialogs: dialogsReducer,
   friends: friendsReducer,
 });

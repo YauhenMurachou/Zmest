@@ -1,16 +1,25 @@
 .appWrapper {
-	display: grid;
-	width: 100%;
-	margin: 0 auto;
-	grid-template-areas:
-		"h h"
-		"n c";
-	grid-template-columns: 15rem 2fr;
-	grid-template-rows: 5rem 1fr;
-	height: 100vh;
+  display: grid;
+  grid-template-areas:
+    'h h'
+    'n c';
+  grid-template-columns: clamp(13rem, 17vw, 16rem) minmax(0, 1fr);
+  grid-template-rows: 4.5rem minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
 }
 
 .appWrapperContent {
-	background-color: var(--bg-light);
-	overflow-y: auto;
+  grid-area: c;
+  overflow: auto;
+}
+
+@media (max-width: 760px) {
+  .appWrapper {
+    grid-template-areas: 'h' 'c';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 4rem minmax(0, 1fr);
+  }
 }

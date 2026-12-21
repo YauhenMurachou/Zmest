@@ -13,7 +13,7 @@ import {
   updateStatusThunkCreator,
 } from 'src/redux/profilePageReducer';
 import { CommonThunkType } from 'src/redux/redux-store';
-import { ProfileType } from 'src/types';
+import { ProfileType, SaveProfilePhoto } from 'src/types';
 
 import Profile from './Profile';
 
@@ -26,9 +26,7 @@ export type Props = {
   updateStatus: (
     status: string
   ) => (dispatch: Dispatch<ProfileActionsTypes>) => void;
-  sendPhoto: (
-    file: string | Blob
-  ) => (dispatch: Dispatch<ProfileActionsTypes>) => void;
+  sendPhoto: SaveProfilePhoto;
   status: string;
   setMyProfile: () => CommonThunkType<AuthActionsType>;
 };
@@ -59,7 +57,7 @@ class ProfileContainer extends Component<Props> {
       <Profile
         {...this.props}
         profile={this.props.profile}
-        isOwner={+this.props.match.params.userId === this.props.userId}
+        isOwner={this.props.profile?.userId === this.props.userId}
       />
     );
   }

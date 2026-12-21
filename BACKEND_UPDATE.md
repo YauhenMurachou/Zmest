@@ -6,7 +6,7 @@ The frontend has been updated to match the new backend API structure from [be_zm
 
 ### 1. Operation Result Object Format
 
-All API responses now follow the standardized format:
+Authentication and posts use this envelope. Other requests, such as profile and status reads, return their data directly.
 
 ```typescript
 {
@@ -41,12 +41,13 @@ All API responses now follow the standardized format:
   resultCode: 0,
   messages: [],
   data: {
-    userId: number
+    userId: number;
+    token: string;
   }
 }
 ```
 
-**Note:** JWT token is not in the response body. It's extracted from response headers (`Authorization` or `x-auth-token`) by the axios interceptor.
+Login provides the token in `data.token` and the `Authorization` header. Registration returns `data.user` without starting a session.
 
 #### Get Current User Response
 ```typescript
@@ -87,7 +88,8 @@ All API responses now follow the standardized format:
   messages: [],
   data: {
     posts: Post[];
-    total?: number;
+    limit: number;
+    offset: number;
   }
 }
 ```
@@ -107,7 +109,7 @@ All API responses now follow the standardized format:
 ### Authentication API (`src/api/authApi.ts`)
 
 - ✅ `register()` - Handles Operation Result Object format
-- ✅ `login()` - Returns `{ userId: number }`, token from headers
+- ✅ `login()` - Reads the login result and saves the token
 - ✅ `logout()` - **NEW**: `POST /api/auth/logout` endpoint
 - ✅ `getCurrentUser()` - Maps `login` field to `username` for compatibility
 
@@ -119,26 +121,9 @@ All API responses now follow the standardized format:
 
 ## Token Management
 
-### How Tokens Work
-
-1. **Token Extraction**:
-   - Tokens are extracted from response headers (`Authorization` or `x-auth-token`)
-   - Automatically stored in `localStorage` by the response interceptor
-   - If backend uses cookies, `withCredentials: true` is enabled
-
-2. **Token Usage**:
-   - Token from `localStorage` is automatically added to all requests via request interceptor
-   - Header format: `Authorization: Bearer <token>`
-
-3. **Token Storage**:
-   - Stored in `localStorage` after successful login/register
-   - Cleared on logout or 401 errors
-
-### Important Notes
-
-- **Login/Register don't return token in body**: Token must be in response headers
-- **If your backend doesn't send token in headers**: You may need to modify the backend to include it, or use cookies
-- **Cookie support**: `withCredentials: true` is enabled for cookie-based auth
+The login client reads `data.token` and falls back to the `Authorization`
+header. The shared Axios client attaches the token from `localStorage` to
+backend requests as a bearer token. Logout and HTTP 401 clear the stored token.
 
 ## Updated Components
 
@@ -154,7 +139,7 @@ All API responses now follow the standardized format:
 ### Authentication
 
 - `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login (returns `userId`, token in headers)
+- `POST /api/auth/login` - Sign in and receive a bearer token
 - `POST /api/auth/logout` - **NEW** - Logout user (requires auth)
 - `GET /api/auth/me` - Get current user (returns `login` field)
 
@@ -198,7 +183,7 @@ Expected response:
 }
 ```
 
-**Check response headers for JWT token!**
+Use the newly created account to sign in.
 
 ### Test Login
 
@@ -218,61 +203,15 @@ Expected response:
   "resultCode": 0,
   "messages": [],
   "data": {
-    "userId": 1
+    "userId": 1,
+    "token": "<redacted>"
   }
 }
 ```
 
-**Check response headers for JWT token!**
-
-## Backward Compatibility
-
-✅ **Maintained**:
-- Old API (`instance`) still works unchanged
-- Old Redux login still functional
-- Both systems can coexist
-
-## Migration Checklist
-
-- [x] Update API types to Operation Result Object format
-- [x] Update authApi to handle new response format
-- [x] Update postsApi to handle new response format
-- [x] Add token extraction from headers
-- [x] Update error handling in components
-- [x] Add logout endpoint support
-- [x] Map `login` field to `username` for compatibility
-- [x] Update React Query hooks
-- [x] Update documentation
-
 ## Troubleshooting
 
-### Token Not Working
-
-If authentication fails:
-
-1. **Check if token is in headers**:
-   - Open browser DevTools → Network tab
-   - Check response headers for `Authorization` or `x-auth-token`
-   - If not present, backend needs to send token in headers
-
-2. **Check if using cookies**:
-   - If backend uses cookies, ensure `withCredentials: true` is set (already done)
-   - Check if cookies are being set in browser DevTools
-
-3. **Manual token storage**:
-   - If backend sends token differently, you may need to modify the response interceptor
-   - Check backend code to see how tokens are sent
-
-### Error Handling
-
-All API functions now:
-- Check `resultCode` before returning data
-- Throw errors with messages from `messages` array
-- Handle validation errors properly
-
-## Next Steps
-
-1. **Test with your backend**: Make sure token extraction works
-2. **Verify token format**: Check if your backend sends token in headers or cookies
-3. **Update if needed**: Modify token extraction logic based on your backend implementation
-4. **Remove old API**: Once fully migrated, can remove old `instance` and Redux auth
+If login succeeds but the session is missing, verify that the login response
+provides a token and the current-user request carries the bearer header. Check
+the origin and HTTPS configuration in [Backend integration](./BACKEND_INTEGRATION.md).
+Keep token values out of logs and screenshots.

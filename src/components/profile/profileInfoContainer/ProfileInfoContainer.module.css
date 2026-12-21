@@ -1,44 +1,9 @@
-.container {
-	border-right: 1rem solid var(--bg-light-2);
+a.edit {
+  background-color: var(--accent);
+  font-weight: 600;
 }
 
-.avatarContainer {
-	display: flex;
-	column-gap: 1rem;
-	border-bottom: 1rem solid var(--bg-light-2);
-	padding: 0.75rem;
-}
-
-.avatar {
-	border-radius: 50%;
-	max-height: 12rem;
-}
-
-.statusContainer {
-	padding: 0.625rem;
-}
-
-.fullName {
-	font-size: 1.5rem;
-	font-weight: 500;
-	margin-bottom: 1rem;
-}
-
-.infoContainer {
-	padding: 0.75rem;
-}
-
-.buttons {
-	display: flex;
-	justify-content: space-between;
-}
-
-.buttons {
-	display: flex;
-	gap: 1rem;
-}
-
-.infoContainer a {
-	text-decoration: none;
-	color: var(--main-white);
+a.edit:hover {
+  background-color: #453bc6;
+  text-decoration: none;
 }
