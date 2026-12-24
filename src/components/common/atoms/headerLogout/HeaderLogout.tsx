@@ -1,17 +1,17 @@
 import LogoutIcon from '@mui/icons-material/Logout';
 import { IconButton, Tooltip } from '@mui/material';
-import { FC } from 'react';
+import { FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
 
 import { logoutDataThunkCreator } from 'src/redux/authReducer';
-import { RootState } from 'src/redux/redux-store';
+import { AppDispatch, RootState } from 'src/redux/redux-store';
 
 const HeaderLogout: FC = () => {
-  const dispatch = useDispatch();
   const isAuth = useSelector((state: RootState) => state.auth.isAuth);
   const { t } = useTranslation();
+  const dispatch = useDispatch<AppDispatch>();
+  const [pending, setPending] = useState(false);
 
   if (!isAuth) {
     return null;
@@ -20,10 +20,13 @@ const HeaderLogout: FC = () => {
   return (
     <Tooltip title={t('header.signout') ?? ''}>
       <IconButton
-        component={Link}
-        to="/login"
+        type="button"
+        disabled={pending}
         aria-label={t('header.signout') ?? ''}
-        onClick={() => dispatch(logoutDataThunkCreator())}
+        onClick={async () => {
+          setPending(true);
+          await dispatch(logoutDataThunkCreator());
+        }}
         sx={{ color: 'var(--text-muted)' }}
       >
         <LogoutIcon fontSize="small" />

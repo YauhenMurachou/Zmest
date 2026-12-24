@@ -4,7 +4,7 @@ import createSagaMiddleware from 'redux-saga';
 import { ThunkAction } from 'redux-thunk';
 
 import { appReducer } from 'src/redux/appReducer';
-import { authReducer } from 'src/redux/authReducer';
+import { SESSION_ENDED, authReducer } from 'src/redux/authReducer';
 import { chatReducer } from 'src/redux/chatReducer';
 import dialogsReducer from 'src/redux/dialogsReducer';
 import friendsReducer from 'src/redux/friendsReducer';
@@ -12,7 +12,7 @@ import { profilePageReducer } from 'src/redux/profilePageReducer';
 import { rootSaga } from 'src/redux/sagas/sagas';
 import usersReducer from 'src/redux/usersReducer';
 
-const reducer = combineReducers({
+const combinedReducer = combineReducers({
   profilePage: profilePageReducer,
   users: usersReducer,
   auth: authReducer,
@@ -21,6 +21,14 @@ const reducer = combineReducers({
   dialogs: dialogsReducer,
   friends: friendsReducer,
 });
+
+// A new account must not inherit the previous profile, dialogs or friends.
+const reducer: typeof combinedReducer = (state, action) => {
+  if (state && action.type === SESSION_ENDED) {
+    return { ...combinedReducer(undefined, action), appReducer: state.appReducer };
+  }
+  return combinedReducer(state, action);
+};
 
 export type CommonActionTypes<T> = T extends {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

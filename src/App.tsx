@@ -1,13 +1,15 @@
 import { Drawer, useMediaQuery } from '@mui/material';
 import { FC, Suspense, lazy, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Route, Switch } from 'react-router-dom';
+import { Redirect, Route, Switch } from 'react-router-dom';
 
+import { subscribeToSessionExpiry } from 'src/api/api';
 import CorseError from 'src/components/common/atoms/corseError/CorseError';
 import Loader from 'src/components/common/atoms/loader/Loader';
 import DialogOpened from 'src/components/dialogs/dialogOpened/DialogOpened';
 import { MaterialProvider } from 'src/providers/MaterialProvider';
 import { initializedThunkCreator } from 'src/redux/appReducer';
+import { clearSession } from 'src/redux/authReducer';
 import {
   startMessagesThunkCreator,
   stopMessagesThunkCreator,
@@ -68,7 +70,7 @@ const App: FC = () => {
   const { isInitialized, isCorseError } = useSelector(
     (state: RootState) => state.appReducer
   );
-  const chatUserId = useSelector((state: RootState) =>
+  const sessionUserId = useSelector((state: RootState) =>
     state.auth.isAuth ? state.auth.userId : null
   );
 
@@ -77,7 +79,13 @@ const App: FC = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (chatUserId === null) {
+    if (sessionUserId !== null) {
+      return subscribeToSessionExpiry(() => dispatch(clearSession()));
+    }
+  }, [dispatch, sessionUserId]);
+
+  useEffect(() => {
+    if (sessionUserId === null) {
       return;
     }
 
@@ -85,7 +93,7 @@ const App: FC = () => {
     return () => {
       dispatch(stopMessagesThunkCreator());
     };
-  }, [dispatch, chatUserId]);
+  }, [dispatch, sessionUserId]);
 
   return (
     <MaterialProvider>
@@ -98,11 +106,16 @@ const App: FC = () => {
                 key={path}
                 path={path}
                 exact={exact}
-                render={() => (
-                  <AppLayout>
-                    <Component />
-                  </AppLayout>
-                )}
+                render={() => {
+                  if (sessionUserId === null) {
+                    return <Redirect to="/login" />;
+                  }
+                  return (
+                    <AppLayout>
+                      <Component />
+                    </AppLayout>
+                  );
+                }}
               />
             ))}
             <Route component={NotFound} />

@@ -47,14 +47,10 @@ export const appReducer = (state = initialState, action: AppActionsType) => {
 
 export const initializedThunkCreator =
   (): CommonThunkType<AppActionsType> => async (dispatch) => {
-    const dispatchResult = dispatch(setUserDataThunkCreator());
-    dispatchResult
-      .then(() => {
-        dispatch(actions.initializedSuccessAction());
-      })
-      .catch((error) => {
-        if (error instanceof Error && error.message === 'Network Error') {
-          dispatch(actions.corseErrorAction());
-        }
-      });
+    try {
+      await dispatch(setUserDataThunkCreator());
+      dispatch(actions.initializedSuccessAction());
+    } catch {
+      dispatch(actions.corseErrorAction());
+    }
   };

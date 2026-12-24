@@ -1,9 +1,5 @@
 import * as Yup from 'yup';
 
-import i18n from 'src/i18n';
-
-const { t } = i18n;
-
 const contactPattern = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}([/?#]\S*)?$/i;
 
 export const contactUrl = (value: string) => {
@@ -32,12 +28,14 @@ export const newPostSchema = Yup.object().shape({
     .max(30, 'Too Long Post, maximum length 30 symbols!'),
 });
 
+const username = Yup.string()
+  .trim()
+  .min(3, 'validation.short')
+  .max(100, 'validation.long')
+  .required('validation.required');
+
 export const profileValidationSchema = Yup.object().shape({
-  fullName: Yup.string()
-    .trim()
-    .min(3, 'validation.short')
-    .max(100, 'validation.long')
-    .required('validation.required'),
+  fullName: username,
   aboutMe: longStringValidate,
   lookingForAJob: Yup.boolean(),
   lookingForAJobDescription: longStringValidate,
@@ -53,42 +51,20 @@ export const profileValidationSchema = Yup.object().shape({
   }),
 });
 
-export const loginValidationSchema = Yup.object().shape({
-  email: Yup.string()
-    .max(35, t('validation.long') as string)
-    .required(t('validation.required') as string)
-    .email(t('validation.email') as string),
-  password: Yup.string()
-    .max(15, t('validation.long') as string)
-    .required(t('validation.required') as string),
-});
+const email = Yup.string()
+  .trim()
+  .max(255, 'validation.long')
+  .required('validation.required')
+  .email('validation.email');
 
-export const registerValidationSchema = Yup.object().shape({
-  email: Yup.string()
-    .max(100, t('validation.long') as string)
-    .required(t('validation.required') as string)
-    .email(t('validation.email') as string),
-  username: Yup.string()
-    .min(
-      3,
-      (t('validation.short') as string) ||
-        'Username must be at least 3 characters'
-    )
-    .max(30, t('validation.long') as string)
-    .required(t('validation.required') as string)
-    .matches(
-      /^[a-zA-Z0-9_]+$/,
-      (t('validation.usernameFormat') as string) ||
-        'Username can only contain letters, numbers, and underscores'
-    ),
-  password: Yup.string()
-    .min(
-      6,
-      (t('validation.short') as string) ||
-        'Password must be at least 6 characters'
-    )
-    .max(100, t('validation.long') as string)
-    .required(t('validation.required') as string),
+const password = Yup.string().required('validation.required');
+
+export const loginValidationSchema = Yup.object({ email, password });
+
+export const registerValidationSchema = Yup.object({
+  email,
+  username,
+  password: password.min(6, 'validation.passwordLength').max(100, 'validation.long'),
 });
 
 type ProfileFields = {

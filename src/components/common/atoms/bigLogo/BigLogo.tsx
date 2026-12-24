@@ -11,7 +11,7 @@ const BigLogo: FC = () => (
       />
       <path
         d="M13 11.5h14l-14 13h14"
-        stroke="white"
+        stroke="var(--logo-letter, white)"
         strokeWidth="4"
         strokeLinecap="round"
         strokeLinejoin="round"

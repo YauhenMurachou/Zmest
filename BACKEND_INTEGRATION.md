@@ -41,7 +41,7 @@ backend deployment guide for the trusted proxy and `FRONTEND_URL` settings.
 
 ## Authentication
 
-The backend uses JWT tokens stored in `localStorage`. The token is automatically added to all API requests via an axios interceptor.
+The shared Axios client attaches the active bearer token to backend requests.
 
 ### Available Auth Endpoints
 
@@ -176,17 +176,17 @@ request provides the identity used to restore the session.
 
 ## Token Management
 
-JWT tokens are automatically:
-- **Stored** in `localStorage` when the backend issues a token
-- **Added** to all API requests via axios interceptor (`Authorization: Bearer <token>`)
-- **Removed** from `localStorage` on logout or 401 errors
-- **Used** to authenticate protected routes
+[sessionToken.ts](./src/api/sessionToken.ts) uses `sessionStorage` by default.
+Selecting **Remember me** stores the token in `localStorage` instead. Neither
+option changes the expiry set by the server. Logout clears both stores and
+the current-user cache.
 
 ## Error Handling
 
-The shared client clears the token on HTTP 401. Handle unsuccessful result codes
-in domain clients and show errors in the affected form. Keep credentials and raw
-Axios errors out of logs.
+A 401 from login leaves the form open for correction. A 401 for the active
+session or a 403 reporting an expired token clears the session and returns
+the user to `#/login`. Other permission failures leave the session intact.
+Keep credentials and raw Axios errors out of logs.
 
 ## API clients
 

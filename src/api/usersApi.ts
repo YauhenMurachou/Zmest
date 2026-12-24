@@ -33,34 +33,4 @@ export const usersApi = {
     const response = await followAPI.unfollow(userId);
     return response.data;
   },
-
-  async login(
-    email: string | null,
-    password: string | null,
-    rememberMe: boolean | null,
-    captcha: string | null
-  ) {
-    const response = await api.post('/auth/login', {
-      email,
-      password,
-      rememberMe,
-      captcha,
-    });
-    return response.data;
-  },
-
-  async logout() {
-    const response = await api.post('/auth/logout');
-    return response.data;
-  },
-
-  async getCaptchaUrl() {
-    const response = await api.get('/security/get-captcha-url');
-    return response.data;
-  },
-
-  async setLogin() {
-    const response = await api.get('/auth/me');
-    return response.data;
-  },
 };

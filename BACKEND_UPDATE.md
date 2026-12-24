@@ -122,17 +122,14 @@ Login provides the token in `data.token` and the `Authorization` header. Registr
 ## Token Management
 
 The login client reads `data.token` and falls back to the `Authorization`
-header. The shared Axios client attaches the token from `localStorage` to
-backend requests as a bearer token. Logout and HTTP 401 clear the stored token.
+header. See [token management](./BACKEND_INTEGRATION.md#token-management)
+for persistence and expiry handling.
 
 ## Updated Components
 
-### RegisterForm (`src/components/login/RegisterForm.tsx`)
-
-- ✅ Updated error handling for Operation Result Object format
-- ✅ Handles `resultCode: 1` errors
-- ✅ Maps error messages to form fields
-- ✅ Supports validation error details
+[LoginForm](./src/components/login/LoginForm.tsx) handles both signup and
+login. It maps registration conflicts to the affected field and shows a
+confirmation after successful account creation.
 
 ## API Endpoints
 
@@ -192,8 +189,7 @@ curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "test@example.com",
-    "password": "password123",
-    "rememberMe": false
+    "password": "password123"
   }'
 ```
 

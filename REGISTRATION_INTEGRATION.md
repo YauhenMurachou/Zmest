@@ -4,33 +4,23 @@ Registration and login share the same screen and backend client.
 
 ## Frontend flow
 
-1. [Login.tsx](./src/components/login/Login.tsx) switches between the login
-   and registration forms. Registration stays inside the app.
-2. [RegisterForm.tsx](./src/components/login/RegisterForm.tsx) validates input
-   and calls `useRegister`. [LoginForm.tsx](./src/components/login/LoginForm.tsx)
-   uses `useLogin`. Both hooks call [authApi.ts](./src/api/authApi.ts).
-3. After registration the screen switches back to login and refreshes Redux
-   identity. The current backend creates the account without issuing a token.
-4. After login the client stores the token, refreshes the current user and
-   redirects the authenticated user to their profile.
+1. [Login.tsx](./src/components/login/Login.tsx) switches between login and
+   signup at `#/login`. Both modes use [LoginForm.tsx](./src/components/login/LoginForm.tsx)
+   with their own [validation schema](./src/utils/validationForms.ts).
+2. `useRegister` creates an account. The form confirms success and carries the
+   email into login. It clears the password and waits for the user to log in.
+3. `useLogin` saves the token and checks `/auth/me`. The app uses that response
+   for both the Query cache and Redux before opening the user's profile.
+4. Login and signup each send one request per submission. On failure, the form
+   keeps the draft and allows corrections.
 
-### Validation schema
-- **File**: `src/utils/validationForms.ts`
-- Added `registerValidationSchema`:
-  - Email: required, valid format, max 100 chars
-  - Username: 3-30 chars, alphanumeric + underscores only
-  - Password: min 6 chars, max 100 chars
+### Validation
 
-### Translations
-- Added registration translations in English and Belarusian:
-  - `register.title` - "Create account"
-  - `register.username` - "Username"
-  - `register.register` - "Sign up"
-  - `register.registering` - "Creating account..."
-  - `register.haveAccount` - "Already have an account?"
-  - `register.error` - Error message
-  - `validation.short` - "Too short"
-  - `validation.usernameFormat` - Username format validation message
+- Both modes trim email addresses and allow up to 255 characters.
+- Signup and profile editing share the 3–100 character name rule.
+- Signup accepts 6–100 password characters. Login accepts any nonempty password.
+  The client preserves whitespace in passwords.
+- The form translates validation keys at render time in English and Belarusian.
 
 ## Backend configuration
 
@@ -67,9 +57,6 @@ curl -X POST http://localhost:3000/api/auth/register \
 
 ## Error Handling
 
-The registration form handles:
-- **Validation errors**: Shows field-specific errors
-- **Backend errors**: Displays error messages
-- **Network errors**: Shows generic error message
-
-Check `resultCode` and `messages` for registration failures. The form also accepts field validation details when provided.
+The form reports duplicate email addresses and usernames on the affected field.
+Other failures use a translated message. Server exceptions and database constraint
+names stay out of the interface. A rejected login leaves the user at `#/login`.
