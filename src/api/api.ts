@@ -1,5 +1,7 @@
 import axios, { AxiosError } from 'axios';
 
+import { getSessionToken } from './sessionToken';
+
 // Backend API base URL
 // In development, use relative path to leverage proxy (avoids CORS)
 // In production, use full URL
@@ -30,10 +32,12 @@ api.interceptors.request.use(
         !BACKEND_URL ||
         new URL(BACKEND_URL).protocol !== 'https:'
       ) {
-        throw new Error('Production requests require an HTTPS page and HTTPS API URL.');
+        throw new Error(
+          'Production requests require an HTTPS page and HTTPS API URL.'
+        );
       }
     }
-    const token = localStorage.getItem('token');
+    const token = getSessionToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -49,50 +53,35 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor to handle errors and extract tokens
-api.interceptors.response.use(
-  (response) => {
-    const authHeader =
-      response.headers['authorization'] || response.headers['Authorization'];
-    const token = authHeader;
+// Only a rejection of the active session should sign the user out. Login also
+// returns 401 for incorrect credentials, and other 403s can be permission errors.
+export const subscribeToSessionExpiry = (onExpired: () => void) => {
+  const interceptor = api.interceptors.response.use(
+    undefined,
+    (error: AxiosError<ApiResponse<unknown>>) => {
+      const { config, response } = error;
+      const token = getSessionToken();
+      const expired =
+        response?.status === 401 ||
+        (response?.status === 403 &&
+          Array.isArray(response.data?.messages) &&
+          response.data.messages.includes('Invalid or expired token'));
 
-    if (token) {
-      const cleanToken =
-        typeof token === 'string' && token.startsWith('Bearer ')
-          ? token.substring(7)
-          : token;
-      if (typeof cleanToken === 'string') {
-        localStorage.setItem('token', cleanToken);
+      if (
+        expired &&
+        token &&
+        config?.headers?.Authorization === `Bearer ${token}` &&
+        config.url !== '/auth/login' &&
+        config.url !== '/auth/register'
+      ) {
+        onExpired();
       }
+      return Promise.reject(error);
     }
-    return response;
-  },
-  (error: AxiosError) => {
-    if (process.env.NODE_ENV === 'development') {
-      console.error('API Error:', {
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        url: error.config?.url,
-        data: error.response?.data,
-      });
-    }
+  );
 
-    if (error.response?.status === 401 && typeof window !== 'undefined') {
-      localStorage.removeItem('token');
-      const currentPath = window.location.pathname;
-      if (currentPath !== '/login') {
-        window.location.href = '/login';
-      }
-    }
-
-    return Promise.reject(error);
-  }
-);
-
-console.log(
-  'Backend API URL configured:',
-  BACKEND_URL ? `${BACKEND_URL}/api` : '/api (using proxy)'
-);
+  return () => api.interceptors.response.eject(interceptor);
+};
 
 // Operation Result Object format - all backend responses follow this structure
 export type ApiResponse<T> = {
@@ -127,7 +116,6 @@ export type RegisterResponseData = {
 export type LoginRequestData = {
   email: string;
   password: string;
-  rememberMe?: boolean;
 };
 
 export type LoginResponseData = {

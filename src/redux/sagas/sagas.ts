@@ -1,6 +1,9 @@
-import { all, call, put, takeEvery } from 'redux-saga/effects';
+import { SagaIterator, Task } from 'redux-saga';
+import { all, call, cancel, fork, put, take, takeEvery } from 'redux-saga/effects';
+
 import { dialogsApi } from 'src/api/dialogsApi';
 import { usersApi } from 'src/api/usersApi';
+import { SESSION_ENDED } from 'src/redux/authReducer';
 import {
   allDialogsGet,
   getDialogsAction,
@@ -68,38 +71,22 @@ function* getFriends() {
   yield put(friendsGet(friends.items));
 }
 
-function* dialogsSaga() {
-  yield takeEvery(getDialogsAction, getAllDialogs);
-}
-
-function* startDialogsSaga() {
-  yield takeEvery(startDialogAction, startDialog);
-}
-
-function* getMessagesSaga() {
-  yield takeEvery(getMessagesListAction, getMessagesList);
-}
-
-function* getTitlesSaga() {
-  yield takeEvery(getTitlesAction, getMessagesTitles);
-}
-
-function* sendMessageSaga() {
-  yield takeEvery(sendMessageAction, sendMessage);
-}
-
-// Our watcher
-function* getFriendsSaga() {
-  yield takeEvery(getFriendsAction, getFriends);
-}
-
-export function* rootSaga() {
+function* watchSession() {
   yield all([
-    dialogsSaga(),
-    getMessagesSaga(),
-    sendMessageSaga(),
-    getFriendsSaga(),
-    startDialogsSaga(),
-    getTitlesSaga(),
+    takeEvery(getDialogsAction, getAllDialogs),
+    takeEvery(getMessagesListAction, getMessagesList),
+    takeEvery(sendMessageAction, sendMessage),
+    takeEvery(getFriendsAction, getFriends),
+    takeEvery(startDialogAction, startDialog),
+    takeEvery(getTitlesAction, getMessagesTitles),
   ]);
+}
+
+export function* rootSaga(): SagaIterator<void> {
+  while (true) {
+    const watchers: Task = yield fork(watchSession);
+    yield take(SESSION_ENDED);
+    // Drop pending dialog and friend requests before starting the next session.
+    yield cancel(watchers);
+  }
 }

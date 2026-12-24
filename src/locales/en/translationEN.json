@@ -66,28 +66,37 @@
     "registration": "Sign up",
     "enter": "Log in",
     "loggingIn": "Logging in...",
-    "title": "Account login",
-    "email": "Email",
+    "title": "Welcome back",
+    "email": "Email address",
     "password": "Password",
     "remember": "Remember me",
-    "account": "Don't have an account?",
-    "error": "Login failed. Please check your credentials."
+    "account": "New to Zmest?",
+    "error": "Couldn’t log in. Please try again.",
+    "intro": "Log in to your Zmest account.",
+    "emailPlaceholder": "you@example.com",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "invalidCredentials": "Incorrect email or password. Please try again.",
+    "sessionError": "Couldn’t restore your session. Check your connection and try again."
   },
   "register": {
-    "title": "Create account",
+    "title": "Create an account",
     "username": "Username",
     "register": "Sign up",
     "registering": "Creating account...",
     "haveAccount": "Already have an account?",
-    "error": "Registration failed. Please try again."
+    "error": "Registration failed. Please try again.",
+    "intro": "Join the Zmest community.",
+    "usernamePlaceholder": "Choose a username",
+    "passwordPlaceholder": "At least 6 characters",
+    "emailTaken": "This email is already registered.",
+    "usernameTaken": "This username is already taken.",
+    "success": "Account created. Enter your password to log in."
   },
   "aside": {
-    "social": "Belarusian social network",
-    "friend": " Find and add friends",
-    "private": "Chat with friends in private messages",
-    "chat": "Chat with everyone in the general chat",
-    "upload": "Upload avatar and personal info",
-    "post": "Publish posts"
+    "title": "Stay close, wherever you are.",
+    "social": "A Belarusian social network for sharing stories and keeping in touch with friends."
   },
   "users": {
     "message": "Message",
@@ -117,7 +126,7 @@
     "short": "Too short",
     "domain": "Invalid domain name",
     "email": "Invalid email format",
-    "usernameFormat": "Username can only contain letters, numbers, and underscores"
+    "passwordLength": "Use at least 6 characters."
   },
   "popper": {
     "message": "Your message ",

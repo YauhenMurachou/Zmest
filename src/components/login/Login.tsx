@@ -1,72 +1,53 @@
 import { FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { Redirect } from 'react-router-dom';
 
-import LoginAside from 'src/components/common/organisms/loginAside/LoginAside';
-import LoginForm from 'src/components/login/LoginForm';
-import RegisterForm from 'src/components/login/RegisterForm';
-import { useAuth } from 'src/lib/react-query/hooks';
-import { setUserDataThunkCreator } from 'src/redux/authReducer';
+import BigLogo from 'src/components/common/atoms/bigLogo/BigLogo';
+import ChangeLanguage from 'src/components/common/molecules/changeLanguage/ChangeLanguage';
 import { RootState } from 'src/redux/redux-store';
 
 import styles from './Login.module.css';
 
+import LoginForm from './LoginForm';
+
 const Login: FC = () => {
   const { t } = useTranslation();
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
+  const { isAuth, userId } = useSelector((state: RootState) => state.auth);
+  const [registering, setRegistering] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState('');
 
-  // Backward compatibility: Check old Redux auth state
-  const { isAuth: isAuthRedux, userId: reduxUserId } = useSelector(
-    (state: RootState) => state.auth
-  );
-
-  // New backend: Check React Query auth state
-  const { data: authUser, isSuccess: isAuthQuerySuccess } = useAuth();
-
-  const isAuthenticated = isAuthRedux || (isAuthQuerySuccess && !!authUser);
-  const currentUserId = reduxUserId || authUser?.id;
-  const profilePath = currentUserId ? `/Profile/${currentUserId}` : '/Profile';
-
-  const dispatch = useDispatch();
-  const handleLoginSuccess = () => {
-    // Sync Redux auth with RQ login success
-    dispatch(setUserDataThunkCreator());
-  };
-
-  const handleRegisterSuccess = () => {
-    // Sync Redux auth with RQ register success (logs in via token)
-    dispatch(setUserDataThunkCreator());
-    setIsRegisterMode(false);
-  };
-
-  // Redirect if already authenticated
-  if (isAuthenticated) {
-    return <Redirect to={profilePath} />;
+  if (isAuth && userId !== null) {
+    return <Redirect to={`/Profile/${userId}`} />;
   }
 
   return (
-    <div className={styles.container}>
-      <LoginAside />
-      <div className={styles.login}>
-        <div className={styles.loginForm}>
-          <h1 className={styles.title}>
-            {isRegisterMode ? t('register.title') : t('login.title')}
-          </h1>
-          {isRegisterMode ? (
-            <RegisterForm
-              onSuccess={handleRegisterSuccess}
-              onSwitchToLogin={() => setIsRegisterMode(false)}
-            />
-          ) : (
-            <LoginForm
-              onSuccess={handleLoginSuccess}
-              onSwitchToRegister={() => setIsRegisterMode(true)}
-            />
-          )}
+    <main className={styles.page}>
+      <aside className={styles.landscape}>
+        <BigLogo />
+        <div className={styles.caption}>
+          <p>{t('aside.title')}</p>
+          <span>{t('aside.social')}</span>
         </div>
+      </aside>
+      <div className={styles.language}>
+        <ChangeLanguage />
       </div>
-    </div>
+      <section className={styles.panel}>
+        <LoginForm
+          key={registering ? 'register' : 'login'}
+          registering={registering}
+          registeredEmail={registeredEmail}
+          onSwitch={(email = '') => {
+            setRegisteredEmail(email);
+            setRegistering(!registering);
+          }}
+        />
+      </section>
+      <small className={styles.copyright}>
+        © {new Date().getFullYear()} Zmest
+      </small>
+    </main>
   );
 };
 

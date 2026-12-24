@@ -1,71 +1,281 @@
-.container {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	background: linear-gradient(135deg, var(--bg-light-2) 0%, #ffffff 100%);
+.page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 4.5rem 1fr 4.5rem;
+  padding: 1.25rem;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--white-main);
+  color: var(--text-primary);
 }
 
-.login {
-	margin: 16vh auto 0 auto;
-	background-color: var(--white-main);
-	max-width: 32rem;
-	border-radius: 0.75rem;
-	box-shadow: 0 1.25rem 2.25rem rgba(0, 0, 0, 0.12);
-	border: 1px solid rgba(0, 0, 0, 0.06);
+.landscape {
+  --text-primary: white;
+  --accent: white;
+  --logo-letter: #6459bd;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(2rem, 3.6vw, 4rem);
+  border-radius: 1.5rem;
+  color: white;
+  background: linear-gradient(
+      180deg,
+      #211d592b,
+      transparent 26%,
+      transparent 52%,
+      #141337a6
+    ),
+    url('../../images/zmest-lakes.webp') center 43% / cover, #484783;
 }
 
-.loginForm {
-	padding: 1.25rem 2rem 1.75rem 2rem;
-	margin: 0 auto;
+.caption {
+  padding-bottom: 0.75rem;
+  text-wrap: balance;
 }
 
-.title {
-	margin-bottom: 1rem;
-	font-weight: 700;
-	letter-spacing: 0.2px;
+.caption p {
+  max-width: 15ch;
+  font-size: clamp(2.5rem, 3.8vw, 4.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  margin-bottom: 1.125rem;
 }
 
-.field {
-	margin-bottom: 0.875rem;
+.caption span {
+  display: block;
+  max-width: 26em;
+  line-height: 1.55;
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  color: #f0efff;
 }
 
-.error {
-	color: var(--red-main);
+.language {
+  align-self: center;
+  justify-self: end;
+  margin-right: 1.25rem;
 }
 
-.submit {
-	width: 100%;
-	margin-bottom: 0.75rem;
+.language button {
+  font-family: inherit;
+  color: var(--text-muted);
+  font-size: var(--font-size-14);
 }
 
-.submit button {
-	width: 100%;
-	height: 2.75rem;
-	border-radius: 0.5rem;
-	box-shadow: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.08);
-	transition: transform 0.08s ease;
+.panel {
+  display: grid;
+  place-items: center;
+  padding: 1.5rem clamp(2rem, 5vw, 5rem);
 }
 
-.submit button:active {
-	transform: translateY(1px);
+.form {
+  width: min(100%, 25rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
-.redirect {
-	display: flex;
-	justify-content: space-around;
-	align-items: center;
-	margin-top: 1rem;
+.form h1 {
+  font-size: clamp(2rem, 2.7vw, 2.625rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  font-weight: 700;
 }
 
-.registration {
-	text-transform: uppercase;
-	color: var(--blue-main);
+.form .intro {
+  margin: -0.5rem 0 0.75rem;
+  line-height: 1.5;
 }
 
-@media (max-width: 1024px) {
-	.login {
-		margin: 6vh 1rem 0 1rem;
-	}
+p.intro,
+.switch,
+.copyright {
+  color: var(--text-muted);
+}
+
+.field label {
+  display: block;
+  width: fit-content;
+  font-weight: 600;
+  font-size: var(--font-size-14);
+  margin-bottom: 0.5rem;
+}
+
+.field :global(.MuiOutlinedInput-root) {
+  height: 3.125rem;
+  border-radius: 0.75rem;
+  font-family: inherit;
+  color: var(--text-primary);
+}
+
+.field fieldset {
+  border-color: #cfd3e0;
+}
+
+.field input {
+  padding: 0;
+  height: 100%;
+}
+
+.field input::placeholder {
+  color: #70788e;
+  opacity: 1;
+}
+
+.field svg {
+  color: #81899e;
+}
+
+.field :global(.Mui-focused) fieldset {
+  border-color: var(--accent);
+}
+
+.field :global(.MuiFormHelperText-root) {
+  margin: 0.375rem 0 0;
+}
+
+.form .remember {
+  margin: -0.875rem 0 -0.5rem -0.625rem;
+  align-self: flex-start;
+}
+
+.remember span {
+  font: inherit;
+  font-size: var(--font-size-14);
+  letter-spacing: normal;
+}
+
+.remember :global(.MuiCheckbox-root) {
+  color: #949cb1;
+}
+
+.remember :global(.Mui-checked) {
+  color: var(--accent);
+}
+
+.form button,
+.form :global(.MuiAlert-root) {
+  font-family: inherit;
+  border-radius: 0.75rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.form .submit {
+  background: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  min-height: 3.125rem;
+  margin-top: 0.25rem;
+}
+
+.form .submit:hover {
+  background: #463bc4;
+}
+
+.form .submit:disabled {
+  color: white;
+  background: #7068cb;
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.switch button {
+  color: var(--accent);
+  padding: 0.25rem;
+  font-size: inherit;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.switch button:hover {
+  text-decoration: underline;
+}
+
+.page button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.copyright {
+  place-self: center;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 800px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(9rem, 25svh, 15rem) 1fr auto;
+    padding: 0.75rem;
+  }
+
+  .landscape,
+  .language {
+    grid-area: 1 / 1;
+  }
+
+  .landscape {
+    border-radius: 1.125rem;
+    padding: 1.25rem;
+    background-position: center 26%;
+    background-image: linear-gradient(180deg, #18144873, transparent 58%),
+      url('../../images/zmest-lakes.webp');
+  }
+
+  .caption {
+    display: none;
+  }
+
+  .language {
+    align-self: start;
+    margin: 1rem;
+  }
+
+  .language button {
+    background: white;
+    border-radius: 2rem;
+  }
+
+  .language button:hover {
+    background: var(--accent-soft);
+  }
+
+  .panel {
+    padding: 2rem 1rem;
+  }
+
+  .copyright {
+    padding: 0.5rem 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .landscape {
+    padding: 0.875rem;
+    background-position: center 17%;
+  }
+
+  .language {
+    margin: 0.625rem;
+  }
+}
+
+@media (max-height: 700px) {
+  .form {
+    gap: 1rem;
+  }
+
+  .form .intro {
+    margin-bottom: 0.25rem;
+  }
 }

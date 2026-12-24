@@ -1,27 +1,35 @@
-import { Visibility, VisibilityOff } from '@mui/icons-material';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { IconButton, InputAdornment } from '@mui/material';
-import { FC, MouseEvent } from 'react';
+import { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   showPassword: boolean;
-  handleClickShowPassword: () => void;
-  handleMouseDownPassword: (e: MouseEvent<HTMLButtonElement>) => void;
+  onToggle: () => void;
 };
 
-const PasswordIcon: FC<Props> = ({
-  showPassword,
-  handleClickShowPassword,
-  handleMouseDownPassword,
-}) => (
-  <InputAdornment position="end">
-    <IconButton
-      onClick={handleClickShowPassword}
-      onMouseDown={handleMouseDownPassword}
-      edge="end"
-    >
-      {showPassword ? <VisibilityOff /> : <Visibility />}
-    </IconButton>
-  </InputAdornment>
-);
+const PasswordIcon: FC<Props> = ({ showPassword, onToggle }) => {
+  const { t } = useTranslation();
+  const Icon = showPassword
+    ? VisibilityOffOutlinedIcon
+    : VisibilityOutlinedIcon;
+
+  return (
+    <InputAdornment position="end">
+      <IconButton
+        type="button"
+        aria-label={
+          t(showPassword ? 'login.hidePassword' : 'login.showPassword') ?? ''
+        }
+        onClick={onToggle}
+        onMouseDown={(event) => event.preventDefault()}
+        edge="end"
+      >
+        <Icon fontSize="small" />
+      </IconButton>
+    </InputAdornment>
+  );
+};
 
 export default PasswordIcon;

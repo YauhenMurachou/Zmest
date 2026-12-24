@@ -170,8 +170,8 @@ REACT_APP_API_URL=https://your-backend.railway.app
 
 3. The API instance automatically:
    - Uses the `REACT_APP_API_URL` environment variable
-   - Adds JWT tokens from localStorage to all requests
-   - Handles 401 errors by clearing tokens and redirecting to login
+   - Adds the active bearer token from session or local storage
+   - Returns expired sessions to login and keeps credential errors on the form
 
 See [BACKEND_INTEGRATION.md](./BACKEND_INTEGRATION.md) for detailed API documentation.
 

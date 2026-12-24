@@ -1,133 +1,110 @@
-import { AxiosResponse } from 'axios';
+import axios from 'axios';
 
 import {
-  ApiResponse,
   CurrentUserData,
-  LoginResponseData,
-  RegisterResponseData,
+  LoginRequestData,
+  RegisterRequestData,
   ResultCodeEnum,
   User,
-  api,
+  authAPI,
 } from 'src/api/api';
 
-const TOKEN_KEY = 'token';
+import { saveSessionToken } from './sessionToken';
 
-const saveTokenFromResponse = (response: AxiosResponse): void => {
-  // 1. Prefer token in response body (avoids CORS header exposure)
-  const bodyToken = response.data?.data?.token;
-  if (bodyToken && typeof bodyToken === 'string') {
-    localStorage.setItem(TOKEN_KEY, bodyToken);
-    return;
+export type LoginParams = LoginRequestData & { rememberMe?: boolean };
+
+export class AuthError extends Error {
+  constructor(
+    readonly key: string,
+    readonly field?: 'email' | 'username' | 'password'
+  ) {
+    super(key);
   }
+}
 
-  // 2. Fallback: token in Authorization or X-Auth-Token header
-  const authHeader =
-    response.headers?.['authorization'] ?? response.headers?.['Authorization'];
-  const headerToken = authHeader;
-  if (headerToken && typeof headerToken === 'string') {
-    const token = headerToken.startsWith('Bearer ')
-      ? headerToken.slice(7)
-      : headerToken;
-    localStorage.setItem(TOKEN_KEY, token);
+const registrationError = (messages: unknown) => {
+  const message =
+    Array.isArray(messages) && typeof messages[0] === 'string'
+      ? messages[0].toLowerCase()
+      : '';
+
+  // The registration controller can forward a database constraint name.
+  // Never display raw database or transport errors in the form.
+  if (/duplicate|unique constraint|already|taken/.test(message)) {
+    if (message.includes('email')) {
+      return new AuthError('register.emailTaken', 'email');
+    }
+    if (message.includes('username')) {
+      return new AuthError('register.usernameTaken', 'username');
+    }
   }
-};
-
-export type RegisterParams = {
-  email: string;
-  username: string;
-  password: string;
-};
-
-export type LoginParams = {
-  email: string;
-  password: string;
-  rememberMe?: boolean;
+  if (message.includes('invalid email')) {
+    return new AuthError('validation.email', 'email');
+  }
+  return new AuthError('register.error');
 };
 
 export const authApi = {
-  /**
-   * Register a new user
-   * POST /api/auth/register
-   * Response: { resultCode: 0, messages: [], data: { user: {...}, token? } }
-   * Token is saved from body or header for subsequent /auth/me requests.
-   */
-  async register(params: RegisterParams): Promise<RegisterResponseData> {
-    const response = await api.post<ApiResponse<RegisterResponseData>>(
-      '/auth/register',
-      params
-    );
-
-    if (response.data.resultCode !== ResultCodeEnum.Success) {
-      const errorMessage = response.data.messages?.[0] || 'Registration failed';
-      throw new Error(errorMessage);
+  async register(params: RegisterRequestData) {
+    const { data } = await authAPI.register(params).catch((error: unknown) => {
+      if (axios.isAxiosError(error) && error.response) {
+        throw registrationError(error.response.data?.messages);
+      }
+      throw error;
+    });
+    if (data.resultCode !== ResultCodeEnum.Success || !data.data?.user) {
+      throw registrationError(data.messages);
     }
-
-    saveTokenFromResponse(response);
-    return response.data.data;
+    return data.data.user;
   },
 
-  /**
-   * Login user
-   * POST /api/auth/login
-   * Response: { resultCode: 0, messages: [], data: { userId, token? } }
-   * Token is saved from body or Authorization header for subsequent /auth/me requests.
-   */
-  async login(params: LoginParams): Promise<LoginResponseData> {
-    const response = await api.post<ApiResponse<LoginResponseData>>(
-      '/auth/login',
-      params
-    );
-
-    if (response.data.resultCode !== ResultCodeEnum.Success) {
-      const errorMessage = response.data.messages?.[0] || 'Login failed';
-      throw new Error(errorMessage);
+  async login({ rememberMe = false, ...credentials }: LoginParams) {
+    const { data, headers } = await authAPI
+      .login(credentials)
+      .catch((error: unknown) => {
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          throw new AuthError('login.invalidCredentials');
+        }
+        throw error;
+      });
+    if (data.resultCode !== ResultCodeEnum.Success) {
+      throw new AuthError('login.invalidCredentials');
     }
-
-    saveTokenFromResponse(response);
-    return response.data.data;
+    const header = headers?.authorization ?? headers?.Authorization;
+    const token =
+      data.data?.token ||
+      (typeof header === 'string' && header.replace(/^Bearer /i, ''));
+    if (typeof token !== 'string' || !token.trim()) {
+      throw new AuthError('login.error');
+    }
+    saveSessionToken(token, rememberMe);
   },
 
-  /**
-   * Logout user
-   * POST /api/auth/logout
-   * Requires: Authorization header with JWT token
-   */
-  async logout(): Promise<void> {
+  async logout() {
     try {
-      await api.post<ApiResponse<Record<string, never>>>('/auth/logout');
-    } catch (error) {
-      // Even if logout fails on server, clear token locally
-      console.error('Logout error:', error);
-    } finally {
-      localStorage.removeItem('token');
+      await authAPI.logout();
+    } catch {
+      // The client must still end its session if the server is unreachable.
     }
   },
 
-  /**
-   * Get current authenticated user
-   * GET /api/auth/me
-   * Requires: Authorization header with JWT token
-   * Response: { resultCode: 0, messages: [], data: { id, email, login } }
-   */
-  async getCurrentUser(): Promise<User> {
-    const response = await api.get<ApiResponse<CurrentUserData>>('/auth/me');
-
-    if (response.data.resultCode !== ResultCodeEnum.Success) {
-      const errorMessage = response.data.messages?.[0] || 'Failed to get user';
-      throw new Error(errorMessage);
+  async getCurrentUser(): Promise<User & CurrentUserData> {
+    const { data } = await authAPI.me();
+    const user = data.data;
+    if (
+      data.resultCode !== ResultCodeEnum.Success ||
+      !user?.id ||
+      !user.email ||
+      !user.login
+    ) {
+      throw new AuthError('login.error');
     }
 
-    const userData = response.data.data;
     return {
-      id: userData.id,
-      name: userData.login,
-      email: userData.email,
-      username: userData.login,
-      login: userData.login,
-      photos: {
-        small: null,
-        large: null,
-      },
+      ...user,
+      name: user.login,
+      username: user.login,
+      photos: { small: null, large: null },
       followed: false,
     };
   },
