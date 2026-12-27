@@ -1,0 +1,73 @@
+.controls {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
+}
+
+.controls button {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  border-radius: 0.6875rem;
+  min-height: 2.5rem;
+  min-width: 7.5rem;
+  padding: 0.5rem 1rem;
+}
+
+.controls .follow {
+  background: var(--accent);
+  color: white;
+}
+
+.controls .follow:hover {
+  background: #463bc4;
+}
+
+.controls .unfollow {
+  color: #505a72;
+  background: var(--white-main);
+  border-color: #d7dbe7;
+}
+
+.controls .unfollow:hover {
+  color: #b13636;
+  background: #fff6f5;
+  border-color: #f3c8c8;
+}
+
+.controls button:disabled {
+  opacity: 0.65;
+}
+
+.controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.error {
+  color: #b13636;
+  font-size: 0.8125rem;
+  max-width: 10rem;
+}
+
+@container people (max-width: 34rem) {
+  .controls .unfollow {
+    padding: 0;
+    min-width: 2.5rem;
+  }
+
+  .unfollow :global(.MuiButton-startIcon) {
+    margin: 0;
+  }
+
+  .unfollow .label {
+    display: none;
+  }
+
+  .controls .follow {
+    padding: 0.5rem 0.75rem;
+    min-width: 0;
+  }
+}

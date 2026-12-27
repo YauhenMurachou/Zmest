@@ -1,37 +1,39 @@
 import { Pagination } from '@mui/material';
-import { ChangeEvent, Dispatch, FC, SetStateAction } from 'react';
-
-import classes from './UsersPagination.module.css';
+import { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   pagesCount: number;
   currentPage: number;
-  handlePageChange: (pageNumber: number) => void;
-  setPage: Dispatch<SetStateAction<number>>;
+  onChange: (page: number) => void;
 };
 
-const UsersPagination: FC<Props> = ({
-  pagesCount,
-  currentPage,
-  setPage,
-  handlePageChange,
-}) => {
-  const togglePage = (_event: ChangeEvent<unknown>, page: number) => {
-    setPage(page);
-    handlePageChange(page);
-  };
+const UsersPagination: FC<Props> = ({ pagesCount, currentPage, onChange }) => {
+  const { t } = useTranslation();
+  if (pagesCount < 2) {
+    return null;
+  }
 
   return (
-    <div className={classes.pagination}>
-      <Pagination
-        count={pagesCount}
-        showFirstButton
-        showLastButton
-        page={currentPage}
-        onChange={togglePage}
-        shape="rounded"
-      />
-    </div>
+    <Pagination
+      size="small"
+      siblingCount={0}
+      color="primary"
+      aria-label={t('users.pages') ?? ''}
+      getItemAriaLabel={(type, number) => {
+        if (type === 'previous' || type === 'next') {
+          return t(`dialogs.${type}`) ?? '';
+        }
+        return t('dialogs.page', { number }) ?? '';
+      }}
+      count={pagesCount}
+      page={currentPage}
+      onChange={(_, selected) => {
+        if (selected !== currentPage) {
+          onChange(selected);
+        }
+      }}
+    />
   );
 };
 

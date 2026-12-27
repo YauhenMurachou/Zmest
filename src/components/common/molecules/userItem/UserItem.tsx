@@ -1,82 +1,69 @@
-import ThreePIcon from '@mui/icons-material/ThreeP';
-import { Tooltip } from '@mui/material';
-import classNames from 'classnames';
+import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
+import { Button } from '@mui/material';
 import { FC, memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 
 import FollowButtons from 'src/components/common/atoms/followButtons/FollowButtons';
-import avatar from 'src/images/avatar.png';
+import ProfileAvatar from 'src/components/common/atoms/profileAvatar/ProfileAvatar';
+import { RootState } from 'src/redux/redux-store';
 import { UserType } from 'src/types';
 
-import classes from './UserItem.module.css';
+import styles from './UserItem.module.css';
 
 type Props = {
-  followingInProgress: number[];
-  unfollowUsers: (id: number) => void;
-  followUsers: (id: number) => void;
   user: UserType;
-  handleDialogOpen: () => void;
+  onMessage: (user: UserType) => void;
 };
 
-const UserItem: FC<Props> = memo(
-  ({
-    followingInProgress,
-    unfollowUsers,
-    followUsers,
-    user,
-    handleDialogOpen,
-  }) => {
-    const { t } = useTranslation();
-    const { id, photos, name, status, followed } = user;
-    return (
-      <li className={classes.item}>
-        <div className={classes.avatarWrapper}>
-          <NavLink to={'/profile/' + id}>
-            <img
-              src={photos && photos.small != null ? photos.small : avatar}
-              className={classes.avatar}
-              alt="avatar"
-            />
-          </NavLink>
-          <div className={classes.infoWrapper}>
-            <NavLink to={'/profile/' + id} className={classes.name}>
-              {name}
-            </NavLink>
+const UserItem: FC<Props> = memo(({ user, onMessage }) => {
+  const { t } = useTranslation();
+  const { id, photos, name, status, followed } = user;
+  const mine = useSelector((state: RootState) => state.auth.userId === id);
+  const label = t('users.message') ?? '';
+  return (
+    <li className={styles.row} data-color={id % 4}>
+      <Link to={`/Profile/${id}`} className={styles.profile} aria-label={name}>
+        <ProfileAvatar
+          className={styles.avatar}
+          name={name}
+          photo={photos.small}
+        />
+        <div className={styles.details}>
+          <div className={styles.identity}>
+            <strong>{name}</strong>
+            {mine && <span className={styles.you}>{t('users.you')}</span>}
+          </div>
+          <div className={styles.meta}>
+            <span>ID {id}</span>
             {status && (
-              <div className={classes.status}>
-                <ThreePIcon />
-                <div>{status}</div>
-              </div>
+              <span className={styles.status} title={status}>
+                {status}
+              </span>
             )}
-            <span className={classes.id}> id: {id} </span>
-            <Tooltip
-              title={
-                !followed ? (t('users.onlyFriend') as string) : ''
-              }
-              placement="bottom-start"
-            >
-              <NavLink
-                to="#"
-                className={classNames(classes.message, {
-                  [classes.disabled]: !followed,
-                })}
-                onClick={followed ? handleDialogOpen : undefined}
-              >
-                {t('users.message')}
-              </NavLink>
-            </Tooltip>
           </div>
         </div>
-        <FollowButtons
-          followingInProgress={followingInProgress}
-          unfollowUsers={unfollowUsers}
-          followUsers={followUsers}
-          user={user}
-        />
-      </li>
-    );
-  }
-);
+      </Link>
+      {!mine && (
+        <div className={styles.actions}>
+          {followed && (
+            <Button
+              type="button"
+              className={styles.message}
+              aria-label={label}
+              title={label}
+              onClick={() => onMessage(user)}
+              startIcon={<ChatBubbleOutlineRoundedIcon />}
+            >
+              <span className={styles.caption}>{label}</span>
+            </Button>
+          )}
+          <FollowButtons user={user} />
+        </div>
+      )}
+    </li>
+  );
+});
 
 export default UserItem;

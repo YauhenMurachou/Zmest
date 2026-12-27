@@ -1,64 +1,49 @@
-import SearchIcon from '@mui/icons-material/Search';
-import { InputAdornment, TextField } from '@mui/material';
-import {
-  ChangeEvent,
-  Dispatch,
-  FC,
-  ReactNode,
-  SetStateAction,
-  memo,
-} from 'react';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import { IconButton, InputBase } from '@mui/material';
+import { FC, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import classes from './SearchField.module.css';
+import styles from './SearchField.module.css';
 
 type Props = {
-  placeholder: string;
-  searchValue: string;
-  setSearchValue: Dispatch<SetStateAction<string>>;
-  isSearch: boolean;
-  isDisabled?: boolean;
-  rightIcons?: ReactNode;
+  search: string;
+  onSearch: (value: string) => void;
+  label: string;
+  autoFocus?: boolean;
 };
 
-const SearchField: FC<Props> = memo(
-  ({
-    placeholder,
-    searchValue,
-    setSearchValue,
-    isSearch,
-    isDisabled,
-    rightIcons,
-  }) => {
-    const handleChangeSearch = (
-      e: ChangeEvent<HTMLTextAreaElement | HTMLInputElement>
-    ) => {
-      setSearchValue(e.target.value);
-    };
-
-    return (
-      <div className={classes.wrapper}>
-        <TextField
-          onChange={handleChangeSearch}
-          value={searchValue}
-          placeholder={placeholder}
-          disabled={isDisabled}
-          fullWidth
-          type="search"
+const SearchField: FC<Props> = ({ search, onSearch, label, autoFocus }) => {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className={styles.search}>
+      <SearchRoundedIcon fontSize="small" />
+      <InputBase
+        inputRef={input}
+        fullWidth
+        autoFocus={autoFocus}
+        type="search"
+        placeholder={label}
+        inputProps={{ 'aria-label': label }}
+        value={search}
+        onChange={(event) => onSearch(event.target.value)}
+      />
+      {search && (
+        <IconButton
+          type="button"
           size="small"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon />
-              </InputAdornment>
-            ),
-            endAdornment: !isSearch && rightIcons,
+          aria-label={t('dialogs.clear') ?? ''}
+          onClick={() => {
+            onSearch('');
+            input.current?.focus();
           }}
-          sx={{ bgcolor: 'var(--white-main)' }}
-          autoFocus={isSearch}
-        />
-      </div>
-    );
-  }
-);
+        >
+          <CloseRoundedIcon fontSize="small" />
+        </IconButton>
+      )}
+    </div>
+  );
+};
 
 export default SearchField;

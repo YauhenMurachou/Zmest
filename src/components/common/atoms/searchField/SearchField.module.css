@@ -1,3 +1,29 @@
-.wrapper {
-	padding: 1rem;
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.625rem 0 0.875rem;
+  background: var(--surface-canvas);
+  color: var(--text-muted);
+  border-radius: 0.75rem;
+  height: 2.75rem;
+  min-width: 0;
+}
+
+.search:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+.search input {
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.search input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
 }

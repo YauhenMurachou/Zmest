@@ -4,6 +4,8 @@ import { Button, Menu, MenuItem } from '@mui/material';
 import { FC, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { languages } from 'src/i18n';
+
 import classes from './ChangeLanguage.module.css';
 
 const ChangeLanguage: FC = () => {
@@ -30,7 +32,7 @@ const ChangeLanguage: FC = () => {
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
       >
-        {['en', 'by'].map((code) => (
+        {languages.map(({ code, label }) => (
           <MenuItem
             key={code}
             selected={language === code}
@@ -39,7 +41,7 @@ const ChangeLanguage: FC = () => {
               setAnchor(null);
             }}
           >
-            {t(code === 'en' ? 'header.english' : 'header.belarusian')}
+            {t(label)}
           </MenuItem>
         ))}
       </Menu>

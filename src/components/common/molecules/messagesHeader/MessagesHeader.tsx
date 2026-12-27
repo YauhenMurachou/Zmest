@@ -1,55 +1,63 @@
-import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
-import CallIcon from '@mui/icons-material/Call';
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import { Avatar, Button, IconButton } from '@mui/material';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
+import { IconButton, Tooltip } from '@mui/material';
 import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
-import LastVisit from 'src/components/common/atoms/lastVisit/LastVisit';
+import ProfileAvatar from 'src/components/common/atoms/profileAvatar/ProfileAvatar';
+import { Dialog } from 'src/types';
 
-import classes from './MessagesHeader.module.css';
+import styles from './MessagesHeader.module.css';
 
 type Props = {
-  friendAvatar?: string;
-  userName?: string;
-  lastUserActivityDate?: string;
-  userId?: number;
+  userId: number;
+  companion?: Pick<Dialog, 'userName' | 'photos'>;
+  onRefresh: () => void;
+  busy: boolean;
 };
 
-const MessagesHeader: FC<Props> = ({
-  friendAvatar,
-  userName,
-  lastUserActivityDate,
-  userId,
-}) => {
+const MessagesHeader: FC<Props> = ({ userId, companion, onRefresh, busy }) => {
   const { t } = useTranslation();
-
   return (
-    <div className={classes.wrapper}>
-      <NavLink to="/Dialogs">
-        <Button variant="contained" startIcon={<ArrowBackIosIcon />}>
-          {t('dialogs.back')}
-        </Button>
-      </NavLink>
-      <div className={classes.title}>
-        <NavLink to={'/profile/' + userId}>
-          <h5>{userName}</h5>
-        </NavLink>
-        <LastVisit date={lastUserActivityDate as string} />
-      </div>
-      <div className={classes.rightBlock}>
-        <IconButton>
-          <CallIcon />
-        </IconButton>
-        <IconButton>
-          <MoreHorizIcon />
-        </IconButton>
-        <NavLink to={'/profile/' + userId}>
-          <Avatar alt={userName} src={friendAvatar} />
-        </NavLink>
-      </div>
-    </div>
+    <header className={styles.header}>
+      <IconButton
+        component={Link}
+        to="/Dialogs"
+        aria-label={t('dialogs.back') ?? ''}
+      >
+        <ArrowBackRoundedIcon />
+      </IconButton>
+      <Link
+        to={`/Profile/${userId}`}
+        className={styles.profile}
+        aria-label={companion?.userName}
+      >
+        {companion && (
+          <ProfileAvatar
+            className={styles.avatar}
+            name={companion.userName}
+            photo={companion.photos.small}
+          />
+        )}
+        <span>{companion?.userName || t('dialogs.profile')}</span>
+      </Link>
+      {companion && (
+        <Tooltip title={t('dialogs.refreshThread') ?? ''}>
+          <span>
+            <IconButton
+              type="button"
+              disabled={busy}
+              aria-label={t('dialogs.refreshThread') ?? ''}
+              onClick={onRefresh}
+            >
+              <RefreshRoundedIcon />
+            </IconButton>
+          </span>
+        </Tooltip>
+      )}
+    </header>
   );
 };
+
 export default MessagesHeader;

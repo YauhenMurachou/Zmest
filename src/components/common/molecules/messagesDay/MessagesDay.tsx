@@ -1,36 +1,42 @@
 import { FC, memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { DialogMessage } from 'src/components/common/molecules/dialogMessage/DialogMessage';
 import { MessageType } from 'src/types';
+import { getLocale } from 'src/utils/locale';
 
-import classes from './MessagesDay.module.css';
+import styles from './MessagesDay.module.css';
 
 type Props = {
   messages: MessageType[];
-  title: string;
-  friendAvatar?: string;
+  busy: boolean;
+  onDelete: (id: number) => void;
 };
 
-export const MessagesDay: FC<Props> = memo(
-  ({ messages, title, friendAvatar }) => (
+export const MessagesDay: FC<Props> = memo(({ messages, busy, onDelete }) => {
+  const { t, i18n } = useTranslation();
+  const day = new Date(messages[0].addedAt);
+  const title =
+    day.toDateString() === new Date().toDateString()
+      ? t('dialogs.today')
+      : day.toLocaleDateString(getLocale(i18n.resolvedLanguage), {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        });
+  return (
     <>
-      <h5 className={classes.dayTitle}>{title}</h5>
-      <div className={classes.dayWrapper}>
+      <h3 className={styles.title}>{title}</h3>
+      <ul className={styles.messages}>
         {messages.map((message) => (
           <DialogMessage
             key={message.id}
-            id={message.id}
-            addedAt={message.addedAt}
-            body={message.body}
-            recipientId={message.recipientId}
-            senderId={message.senderId}
-            senderName={message.senderName}
-            translatedBody={message.translatedBody}
-            viewed={message.viewed}
-            friendAvatar={friendAvatar}
+            message={message}
+            busy={busy}
+            onDelete={onDelete}
           />
         ))}
-      </div>
+      </ul>
     </>
-  )
-);
+  );
+});

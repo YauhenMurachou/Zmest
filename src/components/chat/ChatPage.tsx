@@ -57,7 +57,7 @@ export const ChatPage: FC = memo(() => {
       )}
       <SendMessageForm
         status={status}
-        sendMessageChat={(message) =>
+        onSend={(message) =>
           dispatch(sendMessageThunkCreator(message))
         }
       />

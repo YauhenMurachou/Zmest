@@ -231,6 +231,20 @@ test('validation and the password toggle follow the current language without los
   expect(screen.getByDisplayValue('short').getAttribute('type')).toBe(
     'password'
   );
+  await click('Выбярыце мову');
+  await act(async () => {
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Руская' }));
+  });
+  screen.getByText('Используйте не менее 6 символов.');
+  expect(screen.getByLabelText('Пароль')).toBe(
+    screen.getByDisplayValue('short')
+  );
+  expect(document.documentElement.lang).toBe('ru');
+  expect(localStorage.getItem('i18nextLng')).toBe('ru');
+  await click('Выбрать язык');
+  expect(
+    screen.getAllByRole('menuitem').map((item) => item.textContent)
+  ).toEqual(['Английский', 'Белорусский', 'Русский']);
 });
 
 test('a failed identity check does not redirect or leave a partial session', async () => {

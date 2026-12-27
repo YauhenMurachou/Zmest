@@ -5,15 +5,22 @@ import Backend from 'i18next-http-backend';
 
 import translationBY from './locales/by/translationBY.json';
 import translationEN from './locales/en/translationEN.json';
+import translationRU from './locales/ru/translationRU.json';
+import { getLocale } from './utils/locale';
 
-const resources = {
-  en: {
-    translation: translationEN,
-  },
-  by: {
-    translation: translationBY,
-  },
-};
+export const languages = [
+  { code: 'en', label: 'header.english', translation: translationEN },
+  { code: 'by', label: 'header.belarusian', translation: translationBY },
+  { code: 'ru', label: 'header.russian', translation: translationRU },
+];
+
+const resources = Object.fromEntries(
+  languages.map(({ code, translation }) => [code, { translation }])
+);
+
+i18n.on('languageChanged', () => {
+  document.documentElement.lang = getLocale(i18n.resolvedLanguage);
+});
 
 i18n
   .use(Backend)

@@ -1,12 +1,11 @@
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutline';
-import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import MailOutlineIcon from '@mui/icons-material/MailOutline';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { useTranslation } from 'react-i18next';
 
-export const useTranslateData = () => {
+export const useTranslateData = (unreadMessages?: number) => {
   const { i18n } = useTranslation();
   const navBarData = [
     {
@@ -18,6 +17,7 @@ export const useTranslateData = () => {
       path: '/Dialogs',
       icon: <MailOutlineIcon />,
       text: i18n.t('navbar.dialogs'),
+      unreadCount: unreadMessages,
     },
     {
       path: '/Settings',
@@ -28,11 +28,6 @@ export const useTranslateData = () => {
       path: '/Users',
       icon: <PeopleOutlineIcon />,
       text: i18n.t('navbar.users'),
-    },
-    {
-      path: '/Friends',
-      icon: <FavoriteBorderIcon />,
-      text: i18n.t('navbar.friends'),
     },
     {
       path: '/Chat',

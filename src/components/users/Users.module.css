@@ -1,18 +1,190 @@
-.wrapper {
-	padding: 1rem;
+.page {
+  --inset: clamp(1rem, 2.2vw, 2rem);
+  --side: clamp(1.25rem, 2.5vw, 2.25rem);
+  container: people / inline-size;
+  width: min(100% - 2 * var(--inset), 62rem);
+  margin: var(--inset) auto;
+  background: var(--white-main);
+  border: 1px solid var(--surface-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 20px #20244605;
 }
 
-.header {
-	padding-bottom: 1rem;
-	text-align: center;
-	font-weight: 500;
-	font-size: 1.2rem;
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.125rem;
+  padding: 1.625rem var(--side) 1rem;
 }
 
-.number {
-	color: var(--blue-main);
+.heading h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  scroll-margin-block-start: 4rem;
+  outline: none;
 }
 
-.itemWrapper {
-	padding-top: 1rem;
+.heading > div {
+  width: min(100%, 21rem);
+}
+
+.page .tabs {
+  padding: 0 var(--side);
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.tabs a {
+  text-transform: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  min-height: 3.25rem;
+  min-width: 0;
+  padding: 0.625rem 0.5rem;
+  color: var(--text-muted);
+}
+
+.tabs a + a {
+  margin-left: 1.125rem;
+}
+
+.tabs a:hover,
+.tabs a[aria-selected='true'] {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tabs a svg {
+  font-size: 1.3125rem;
+}
+
+.tabs :global(.MuiTabs-indicator) {
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.count {
+  border-radius: 1rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0.1875rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  margin-left: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  padding: 0.25rem var(--side) 0.5rem;
+}
+
+.notice {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 18rem;
+  gap: 0.875rem;
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--text-muted);
+}
+
+.notice h2 {
+  font-size: 1.125rem;
+  color: var(--text-primary);
+}
+
+.notice .emptyIcon {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 50%;
+  font-size: 3.75rem;
+  padding: 0.875rem;
+}
+
+.notice button,
+.notice a {
+  font: inherit;
+  color: var(--accent);
+  text-transform: none;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.125rem var(--side);
+  border-top: 1px solid var(--surface-border);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  gap: 1rem;
+}
+
+.footer button[aria-current] {
+  background: var(--accent);
+}
+
+@container people (max-width: 34rem) {
+  .heading {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 1.25rem 1rem 0.75rem;
+    gap: 1rem;
+  }
+
+  .heading > div {
+    width: 100%;
+  }
+
+  .heading h1 {
+    font-size: 1.5rem;
+  }
+
+  .page .tabs {
+    padding: 0 1rem;
+  }
+
+  .tabs a {
+    padding-inline: 0.125rem;
+    font-size: 0.875rem;
+  }
+
+  .tabs a + a {
+    margin-left: 1rem;
+  }
+
+  .list {
+    padding-inline: 1rem;
+  }
+
+  .footer {
+    flex-direction: column;
+    padding-inline: 0.5rem;
+  }
+}
+
+@container people (max-width: 23rem) {
+  .tabs a svg {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    min-height: 100%;
+  }
 }

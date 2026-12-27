@@ -1,4 +1,4 @@
-import { api, followAPI, usersAPI } from 'src/api/api';
+import { followAPI, usersAPI } from 'src/api/api';
 
 export const usersApi = {
   async getUsers(
@@ -7,16 +7,17 @@ export const usersApi = {
     name?: string,
     followed?: boolean
   ) {
-    if (followed) {
-      const response = await api.get(
-        `/users?page=${currentPage}&count=${pageSize}${
-          name ? `&term=${name}` : ''
-        }&followed=true`
-      );
-      return response.data;
-    }
-    // Use new users API - response is already UsersResponse format
-    const response = await usersAPI.getUsers(currentPage, pageSize, name || '');
+    const response = await usersAPI.getUsers(
+      currentPage,
+      pageSize,
+      name,
+      followed
+    );
+    return response.data;
+  },
+
+  async isFollowing(userId: number) {
+    const response = await followAPI.checkFollow(userId);
     return response.data;
   },
 

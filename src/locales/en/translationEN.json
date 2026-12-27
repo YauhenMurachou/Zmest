@@ -4,6 +4,7 @@
     "social": "social network",
     "english": "English",
     "belarusian": "Belarusian",
+    "russian": "Russian",
     "signin": "You signed in as",
     "signout": "Log out",
     "choose": "Choose language",
@@ -15,9 +16,10 @@
   "navbar": {
     "profile": "My profile",
     "dialogs": "Dialogs",
+    "posts": "Posts",
     "settings": "Settings",
     "friends": "Friends",
-    "users": "Users",
+    "users": "People",
     "chat": "Chat",
     "menu": "Menu",
     "open": "Open menu",
@@ -102,23 +104,61 @@
     "message": "Message",
     "unfollow": "Unfollow",
     "follow": "Follow",
-    "showing": "Showing",
-    "users": "users out of",
-    "registered": " registered in the system",
-    "search": "Find users (minimum 2 characters)",
-    "nothing": "Nothing found",
-    "onlyFriend": "You can only message to a friend"
+    "all": "All users",
+    "you": "You",
+    "search": "Search by name",
+    "loading": "Loading people",
+    "nothing": "No matches found",
+    "noFriends": "Follow people to see them here",
+    "empty": "No users yet",
+    "loadFailed": "Couldn’t load this list.",
+    "followFailed": "Couldn’t update. Try again.",
+    "pages": "People pages",
+    "range": "{{first}}–{{last}} of {{total}}",
+    "onlyFriend": "Follow this person to send a message."
   },
   "dialogModal": {
     "newMessage": "New message",
-    "redirect": "Go to dialogue with "
+    "redirect": "Open conversation with"
   },
   "dialogs": {
-    "back": "Back",
-    "empty": "Message history is empty",
-    "search": "Search",
-    "online": "Was online",
-    "at": "at"
+    "back": "Back to dialogs",
+    "empty": "No messages yet",
+    "search": "Search dialogs",
+    "searchFriends": "Search friends",
+    "clear": "Clear search",
+    "all": "All",
+    "unread": "Unread",
+    "unreadCount": "Unread messages – {{count}}",
+    "loading": "Loading messages",
+    "refresh": "Refresh dialogs",
+    "refreshThread": "Refresh conversation",
+    "profile": "View profile",
+    "noDialogs": "No conversations yet",
+    "noResults": "No matches found",
+    "noUnread": "No unread messages",
+    "welcome": "Your messages",
+    "choose": "Select a conversation or start a new one with a friend.",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{number}}",
+    "noFriends": "Follow someone to start a conversation.",
+    "findFriends": "Find friends",
+    "close": "Close",
+    "listFailed": "Couldn’t load your dialogs.",
+    "friendsFailed": "Couldn’t load your friends.",
+    "threadFailed": "Couldn’t load this conversation.",
+    "earlier": "Load earlier messages",
+    "today": "Today",
+    "sent": "Sent",
+    "read": "Read",
+    "emoji": "Add emoji",
+    "searchEmoji": "Search emoji",
+    "tooLong": "Messages can contain up to 5,000 characters.",
+    "confirm": "Delete this message for you?",
+    "deleteBody": "The other person will still see this message.",
+    "cancel": "Cancel",
+    "deleteFailed": "Couldn’t delete this message. Please try again."
   },
   "validation": {
     "required": "Required field",
@@ -127,11 +167,6 @@
     "domain": "Invalid domain name",
     "email": "Invalid email format",
     "passwordLength": "Use at least 6 characters."
-  },
-  "popper": {
-    "message": "Your message ",
-    "sent": "sent to ",
-    "done": "Message sent"
   },
   "status": {
     "status": "Status",
@@ -181,5 +216,14 @@
     "loading": "Loading posts",
     "loadFailed": "Couldn’t load posts.",
     "deleteFailed": "Couldn’t delete this post. Please try again."
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "description": "The page you're looking for doesn't exist or has been moved.",
+    "home": "Go to Home Page"
+  },
+  "messageToast": {
+    "sent": "Message sent to <person>{{name}}</person>",
+    "open": "Open conversation"
   }
 }

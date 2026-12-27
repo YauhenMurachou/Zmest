@@ -1,12 +1,10 @@
 import { MessageType, SeparateMessagesType } from 'src/types';
 
 export const convertDate = (date: string) => {
-  const dateParts = date.split('T');
-  const day = dateParts[0].slice(8);
-  const month = dateParts[0].slice(5, 7);
-  const year = dateParts[0].slice(0, 4);
-  const newDate = day + '.' + month + '.' + year;
-  return newDate;
+  const local = new Date(date);
+  const day = String(local.getDate()).padStart(2, '0');
+  const month = String(local.getMonth() + 1).padStart(2, '0');
+  return `${day}.${month}.${local.getFullYear()}`;
 };
 
 export const convertDateInTime = (dateString: string) => {

@@ -1,39 +1,41 @@
-import { Dispatch, FC, SetStateAction } from 'react';
+import { FC, useState } from 'react';
 
-import Popper from 'src/components/common/atoms/popper/Popper';
 import DialogModal from 'src/components/common/molecules/dialogModal/DialogModal';
 import { UserType } from 'src/types';
 
+import MessageToast from './MessageToast';
+
 type Props = {
-  isDialogOpen: boolean;
-  handleDialogOpen: () => void;
-  setPopperOpen: Dispatch<SetStateAction<boolean>>;
-  companion: UserType;
-  isPopperOpen: boolean;
+  companion?: UserType;
+  onClose: () => void;
 };
 
-const DialogModalWrapper: FC<Props> = ({
-  isDialogOpen,
-  handleDialogOpen,
-  setPopperOpen,
-  companion,
-  isPopperOpen,
-}) => (
-  <>
-    <DialogModal
-      isOpen={isDialogOpen}
-      handleClose={handleDialogOpen}
-      setPopperOpen={setPopperOpen}
-      companion={companion}
-    />
-    <Popper
-      isOpen={isPopperOpen}
-      placement="bottom-start"
-      anchorEl={document.body}
-      handleClose={() => setPopperOpen(false)}
-      companion={companion}
-    />
-  </>
-);
+const DialogModalWrapper: FC<Props> = ({ companion, onClose }) => {
+  const [sentTo, setSentTo] = useState<UserType>();
+
+  if (companion) {
+    return (
+      <DialogModal
+        key={companion.id}
+        companion={companion}
+        handleClose={() => {
+          setSentTo(undefined);
+          onClose();
+        }}
+        onSent={() => {
+          setSentTo(companion);
+          onClose();
+        }}
+      />
+    );
+  }
+  if (!sentTo) {
+    return null;
+  }
+
+  return (
+    <MessageToast recipient={sentTo} onClose={() => setSentTo(undefined)} />
+  );
+};
 
 export default DialogModalWrapper;

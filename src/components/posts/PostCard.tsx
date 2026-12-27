@@ -7,15 +7,16 @@ import { useTranslation } from 'react-i18next';
 import { Post } from 'src/api/api';
 import ProfileAvatar from 'src/components/common/atoms/profileAvatar/ProfileAvatar';
 import { ProfileType } from 'src/types';
+import { getLocale } from 'src/utils/locale';
 
 import styles from './PostCard.module.css';
 
-export const formatPostDate = (dateStr?: string, language = 'en') => {
+export const formatPostDate = (dateStr?: string, language?: string) => {
   const date = new Date(dateStr ?? '');
   if (Number.isNaN(date.getTime())) {
     return '—';
   }
-  return date.toLocaleString(language === 'by' ? 'be' : language, {
+  return date.toLocaleString(getLocale(language), {
     dateStyle: 'medium',
     timeStyle: 'short',
   });

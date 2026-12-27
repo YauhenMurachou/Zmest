@@ -1,4 +1,24 @@
-.messagesWrapper {
-	overflow-y: scroll;
-	height: calc(100vh - 19.475rem);
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  overflow-anchor: none;
+  padding: 0.5rem clamp(0.875rem, 2.5vw, 2rem) 1.5rem;
+}
+
+.messages .earlier {
+  display: block;
+  margin: 0.25rem auto;
+  color: var(--accent);
+}
+
+.empty {
+  margin: auto;
+  padding: 1rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.error {
+  margin-top: 0.75rem;
+  color: #b13636;
 }
