@@ -1,78 +1,75 @@
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import {
-  Avatar,
-  Badge,
-  Divider,
-  ListItem,
-  ListItemAvatar,
-  ListItemIcon,
-  ListItemText,
-} from '@mui/material';
-import { FC, MouseEvent } from 'react';
+import { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 
+import ProfileAvatar from 'src/components/common/atoms/profileAvatar/ProfileAvatar';
+import UnreadBadge from 'src/components/common/atoms/unreadBadge/UnreadBadge';
 import { Dialog } from 'src/types';
-import { convertDate } from 'src/utils/date';
+import { getLocale } from 'src/utils/locale';
 
-import classes from './DialogTitle.module.css';
+import styles from './DialogTitle.module.css';
 
 type Props = {
-  dialog: Dialog;
-  openDialog: () => void;
-  title: string;
-  isLast: boolean;
+  dialog: Pick<
+    Dialog,
+    | 'userId'
+    | 'userName'
+    | 'photos'
+    | 'lastMessage'
+    | 'lastMessageAddedAt'
+    | 'newMessages'
+  >;
+  onSelect?: () => void;
 };
 
-const DialogTitle: FC<Props> = ({ dialog, openDialog, title, isLast }) => {
+const DialogTitle: FC<Props> = ({ dialog, onSelect }) => {
+  const { t, i18n } = useTranslation();
   const {
-    id,
+    userId,
     userName,
-    lastDialogActivityDate,
-    hasNewMessages,
-    newMessagesCount,
     photos,
+    lastMessage,
+    lastMessageAddedAt,
+    newMessages,
   } = dialog;
-
-  const openMenu = (e: MouseEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    console.log('openMenu');
-  };
-
-  const dialogPath = `/Dialogs/${id}`;
-
+  const date = lastMessageAddedAt && new Date(lastMessageAddedAt);
+  const locale = getLocale(i18n.resolvedLanguage);
+  const today = new Date();
+  const preview = lastMessage || (!onSelect && t('dialogs.empty'));
   return (
-    <div className={classes.wrapper}>
+    <li>
       <NavLink
-        className={classes.container}
-        onClick={openDialog}
-        to={dialogPath}
+        className={styles.row}
+        onClick={onSelect}
+        activeClassName={styles.selected}
+        to={`/Dialogs/${userId}`}
       >
-        <ListItem alignItems="flex-start">
-          <ListItemAvatar>
-            <Avatar alt={userName} src={photos?.small ?? undefined} />
-          </ListItemAvatar>
-          <ListItemText
-            primary={userName}
-            secondary={title}
-            className={classes.userName}
-          />
-          <ListItemIcon className={classes.iconWrapper}>
-            <div className={classes.top}>
-              <span className={classes.date}>
-                {lastDialogActivityDate && convertDate(lastDialogActivityDate)}
-              </span>
-              <MoreHorizIcon onClick={openMenu} className={classes.icon} />
-            </div>
-            {hasNewMessages && (
-              <div>
-                <Badge badgeContent={newMessagesCount} color="primary" />
-              </div>
-            )}
-          </ListItemIcon>
-        </ListItem>
+        <ProfileAvatar
+          className={styles.avatar}
+          name={userName}
+          photo={photos.small}
+        />
+        <span className={styles.name} data-only={!preview}>
+          {userName}
+        </span>
+        {date && (
+          <time dateTime={lastMessageAddedAt ?? undefined}>
+            {date.toDateString() === today.toDateString()
+              ? date.toLocaleTimeString(locale, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                })
+              : date.toLocaleDateString(locale, {
+                  month: 'short',
+                  day: 'numeric',
+                })}
+          </time>
+        )}
+        {preview && <span className={styles.preview}>{preview}</span>}
+        <UnreadBadge className={styles.badge} count={newMessages} />
       </NavLink>
-      {!isLast && <Divider variant="fullWidth" component="li" />}
-    </div>
+    </li>
   );
 };
 

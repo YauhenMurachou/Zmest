@@ -1,71 +1,72 @@
 import { SagaIterator, Task } from 'redux-saga';
-import { all, call, cancel, fork, put, take, takeEvery } from 'redux-saga/effects';
+import {
+  all,
+  call,
+  cancel,
+  fork,
+  put,
+  race,
+  take,
+  takeEvery,
+  takeLatest,
+} from 'redux-saga/effects';
 
+import { NewMessagesCount } from 'src/api/api';
 import { dialogsApi } from 'src/api/dialogsApi';
 import { usersApi } from 'src/api/usersApi';
 import { SESSION_ENDED } from 'src/redux/authReducer';
 import {
   allDialogsGet,
+  dialogsFailed,
   getDialogsAction,
   getMessagesListAction,
-  getTitlesAction,
-  messageAdd,
+  messagesFailed,
   messagesListGet,
-  messagesTitlesGet,
-  sendMessageAction,
-  startDialogAction,
+  refreshUnreadCounts,
+  unreadCountsReceived,
 } from 'src/redux/dialogsReducer';
 import { friendsGet, getFriendsAction } from 'src/redux/friendsReducer';
-import {
-  Dialog,
-  FriendsType,
-  ID,
-  MessagesListType,
-  MessageType,
-  NewMessage,
-} from 'src/types';
+import { Dialog, FriendsType, MessagesListType } from 'src/types';
 
 function* getAllDialogs() {
-  const allDialogs: Dialog[] = yield call(() => dialogsApi.getAllDialogs());
-  yield put(allDialogsGet(allDialogs));
+  try {
+    const dialogs: Dialog[] = yield call(dialogsApi.getAllDialogs);
+    yield put(allDialogsGet(dialogs));
+  } catch {
+    yield put(dialogsFailed());
+  }
 }
 
-function* startDialog(action: { payload: ID }) {
-  const dialog: Dialog = yield call(() =>
-    dialogsApi.startDialog(action.payload.id)
-  );
-  console.log('startDialog', dialog); //TODO
+function* getUnreadCounts() {
+  try {
+    // A later inbox response or successful read supersedes this snapshot.
+    const { counts }: { counts?: NewMessagesCount[] } = yield race({
+      counts: call(dialogsApi.getNewMessagesCount),
+      updated: take([allDialogsGet, messagesListGet]),
+    });
+    if (counts) {
+      yield put(unreadCountsReceived(counts));
+    }
+  } catch {
+    // Keep the last known count until the next refresh.
+  }
 }
 
-function* getMessagesList(action: {
-  payload: {
-    id: number;
-    page?: number;
-  };
-}) {
-  const messagesList: MessagesListType = yield call(() =>
-    dialogsApi.getMessagesList(action.payload.id, action.payload.page)
-  );
-  yield put(messagesListGet(messagesList));
+function* getMessagesList({
+  payload,
+}: ReturnType<typeof getMessagesListAction>) {
+  try {
+    const messages: MessagesListType = yield call(
+      dialogsApi.getMessagesList,
+      payload.userId,
+      payload.page
+    );
+    yield put(messagesListGet({ ...payload, ...messages }));
+  } catch {
+    yield put(messagesFailed(payload));
+  }
 }
 
-function* getMessagesTitles(action: { payload: ID }) {
-  const messagesList: MessagesListType = yield call(() =>
-    dialogsApi.getMessagesList(action.payload.id)
-  );
-  const title = [action.payload.id, messagesList.items.pop()?.body as string];
-  yield put(messagesTitlesGet(title));
-}
-
-function* sendMessage(action: { payload: NewMessage }) {
-  const { id, body } = action.payload;
-  const sentMessage: MessageType = yield call(() =>
-    dialogsApi.sendMessage(id, body)
-  );
-  yield put(messageAdd(sentMessage));
-}
-
-// Our worker
 function* getFriends() {
   const friends: FriendsType = yield call(() => usersApi.getFriends());
   yield put(friendsGet(friends.items));
@@ -73,12 +74,10 @@ function* getFriends() {
 
 function* watchSession() {
   yield all([
-    takeEvery(getDialogsAction, getAllDialogs),
-    takeEvery(getMessagesListAction, getMessagesList),
-    takeEvery(sendMessageAction, sendMessage),
+    takeLatest(getDialogsAction, getAllDialogs),
+    takeLatest(refreshUnreadCounts, getUnreadCounts),
+    takeLatest(getMessagesListAction, getMessagesList),
     takeEvery(getFriendsAction, getFriends),
-    takeEvery(startDialogAction, startDialog),
-    takeEvery(getTitlesAction, getMessagesTitles),
   ]);
 }
 

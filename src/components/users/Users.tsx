@@ -1,129 +1,188 @@
-import { FC, memo, useState } from 'react';
+import FavoriteBorderRoundedIcon from '@mui/icons-material/FavoriteBorderRounded';
+import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
+import PersonSearchOutlinedIcon from '@mui/icons-material/PersonSearchOutlined';
+import { Button, CircularProgress, Tab, Tabs } from '@mui/material';
+import { FC, RefObject, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
-import { Redirect } from 'react-router-dom';
-import { v4 as uuidv4 } from 'uuid';
+import { Link } from 'react-router-dom';
 
 import SearchField from 'src/components/common/atoms/searchField/SearchField';
 import UsersPagination from 'src/components/common/atoms/usersPagination/UsersPagination';
-import EmptyState from 'src/components/common/molecules/EmptyState/EmptyState';
 import DialogModalWrapper from 'src/components/common/molecules/dialogModalWrapper/DialogModalWrapper';
 import UserItem from 'src/components/common/molecules/userItem/UserItem';
-import { useSearch } from 'src/hooks/useSearch';
-import { RootState } from 'src/redux/redux-store';
+import { usersPageSize } from 'src/redux/usersReducer';
 import { UserType } from 'src/types';
-import {
-  calculatePagesCount,
-  getUsers as getUsersHandler,
-} from 'src/utils/users';
+import { calculatePagesCount } from 'src/utils/users';
 
-import classes from './Users.module.css';
+import styles from './Users.module.css';
 
 type Props = {
-  totalUsersCount: number;
-  pageSize: number;
-  currentPage: number;
+  friends: boolean;
+  heading: RefObject<HTMLHeadingElement>;
+  search: string;
+  onSearch: (value: string) => void;
   users: UserType[];
-  followingInProgress: number[];
-  onPageChange: (value: number) => void;
-  unfollowUsers: (id: number) => void;
-  followUsers: (id: number) => void;
+  total: number;
+  page: number;
+  loading: boolean;
+  failed: boolean;
+  onPageChange: (page: number) => void;
 };
 
-const Users: FC<Props> = memo(
-  ({
-    totalUsersCount,
-    pageSize,
-    currentPage,
-    users,
-    followingInProgress,
-    onPageChange,
-    unfollowUsers,
-    followUsers,
-  }) => {
-    const [page, setPage] = useState(1);
-    const [isDialogOpen, setDialogOpen] = useState(false);
-    const [isPopperOpen, setPopperOpen] = useState(false);
-    const [companion, setCompanion] = useState<UserType>();
-    const { isAuth } = useSelector((state: RootState) => state.auth);
-    const isFetching = useSelector(
-      (state: RootState) => state.users.isFetching
-    );
-    const { t } = useTranslation();
+const Users: FC<Props> = ({
+  friends,
+  heading,
+  search,
+  onSearch,
+  users,
+  total,
+  page,
+  loading,
+  failed,
+  onPageChange,
+}) => {
+  const { t } = useTranslation();
+  const [companion, setCompanion] = useState<UserType>();
+  const pages = calculatePagesCount(total, usersPageSize);
+  const first = (page - 1) * usersPageSize + 1;
+  const active = friends ? 'friends' : 'all';
+  const count = !loading && !failed && (
+    <span className={styles.count} aria-hidden="true">
+      {total}
+    </span>
+  );
 
-    const { setSearchValue, searchValue } = useSearch(
-      getUsersHandler,
-      currentPage,
-      pageSize
-    );
-
-    const handleDialogOpen = (companion?: UserType) => {
-      setDialogOpen(true);
-      setCompanion(companion);
-    };
-
-    const handleDialogClose = () => {
-      setDialogOpen(false);
-    };
-
-    const pagesCount = calculatePagesCount(totalUsersCount, pageSize);
-
-    if (!isAuth) {
-      return <Redirect to="/Login" />;
+  const renderResults = () => {
+    if (loading) {
+      return (
+        <div className={styles.notice}>
+          <CircularProgress size={28} aria-label={t('users.loading') ?? ''} />
+        </div>
+      );
     }
-
+    if (failed) {
+      return (
+        <div className={styles.notice} role="alert">
+          <p>{t('users.loadFailed')}</p>
+          <Button type="button" onClick={() => onPageChange(page)}>
+            {t('chat.retry')}
+          </Button>
+        </div>
+      );
+    }
+    if (!users.length) {
+      return (
+        <div className={styles.notice} role="status">
+          <PersonSearchOutlinedIcon className={styles.emptyIcon} />
+          {search.trim() ? (
+            <>
+              <h2>{t('users.nothing')}</h2>
+              <Button type="button" onClick={() => onSearch('')}>
+                {t('dialogs.clear')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <h2>{t(friends ? 'users.noFriends' : 'users.empty')}</h2>
+              {friends && (
+                <Button component={Link} to="/Users">
+                  {t('dialogs.findFriends')}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
     return (
-      <div className={classes.wrapper}>
-        {!isFetching && (
-          <>
-            <div className={classes.header}>
-              {t('users.showing')}{' '}
-              <span className={classes.number}>{users.length}</span>{' '}
-              {t('users.users')}{' '}
-              <span className={classes.number}>{totalUsersCount}</span>
-              {t('users.registered')}
-            </div>
-            <SearchField
-              placeholder={t('users.search')}
-              setSearchValue={setSearchValue}
-              searchValue={searchValue}
-              isSearch={!!searchValue}
+      <>
+        <ul className={styles.list}>
+          {users.map((user) => (
+            <UserItem key={user.id} user={user} onMessage={setCompanion} />
+          ))}
+        </ul>
+        {pages > 1 && (
+          <footer className={styles.footer}>
+            <span>
+              {t('users.range', {
+                first,
+                last: first + users.length - 1,
+                total,
+              })}
+            </span>
+            <UsersPagination
+              currentPage={page}
+              pagesCount={pages}
+              onChange={onPageChange}
             />
-            <ul className={classes.itemWrapper}>
-              {users.map((user: UserType) => (
-                <UserItem
-                  user={user}
-                  followUsers={followUsers}
-                  unfollowUsers={unfollowUsers}
-                  followingInProgress={followingInProgress}
-                  handleDialogOpen={() => handleDialogOpen(user)}
-                  key={uuidv4()}
-                />
-              ))}
-            </ul>
-            {pagesCount > 1 && (
-              <UsersPagination
-                pagesCount={pagesCount}
-                currentPage={page}
-                handlePageChange={onPageChange}
-                setPage={setPage}
-              />
-            )}
-            {!!searchValue && !users.length && (
-              <EmptyState text={t('users.nothing')} />
-            )}
-          </>
+          </footer>
         )}
-        <DialogModalWrapper
-          isDialogOpen={isDialogOpen}
-          setPopperOpen={setPopperOpen}
-          handleDialogOpen={handleDialogClose}
-          companion={companion as UserType}
-          isPopperOpen={isPopperOpen}
+      </>
+    );
+  };
+
+  return (
+    <main className={styles.page}>
+      <div className={styles.heading}>
+        <h1 ref={heading} tabIndex={-1}>
+          {t('navbar.users')}
+        </h1>
+        <SearchField
+          search={search}
+          onSearch={onSearch}
+          label={t(friends ? 'dialogs.searchFriends' : 'users.search') ?? ''}
         />
       </div>
-    );
-  }
-);
+      <Tabs
+        value={active}
+        className={styles.tabs}
+        aria-label={t('navbar.users') ?? ''}
+      >
+        <Tab
+          component={Link}
+          to="/Users"
+          value="all"
+          id="people-all"
+          aria-controls="people-list"
+          icon={<PeopleOutlineRoundedIcon />}
+          iconPosition="start"
+          label={
+            <>
+              {t('users.all')}
+              {!friends && count}
+            </>
+          }
+        />
+        <Tab
+          component={Link}
+          to="/Friends"
+          value="friends"
+          id="people-friends"
+          aria-controls="people-list"
+          icon={<FavoriteBorderRoundedIcon />}
+          iconPosition="start"
+          label={
+            <>
+              {t('navbar.friends')}
+              {friends && count}
+            </>
+          }
+        />
+      </Tabs>
+      <section
+        id="people-list"
+        role="tabpanel"
+        aria-labelledby={`people-${active}`}
+        aria-busy={loading}
+      >
+        {renderResults()}
+      </section>
+      <DialogModalWrapper
+        companion={companion}
+        onClose={() => setCompanion(undefined)}
+      />
+    </main>
+  );
+};
 
 export default Users;

@@ -2,21 +2,15 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { Button } from '@mui/material';
 import { FC, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import { usersApi } from 'src/api/usersApi';
 import FollowButtons from 'src/components/common/atoms/followButtons/FollowButtons';
 import ChangeAvatar from 'src/components/common/molecules/changeAvatar/ChangeAvatar';
 import DialogModalWrapper from 'src/components/common/molecules/dialogModalWrapper/DialogModalWrapper';
 import ProfileSummary from 'src/components/common/molecules/profileSummary/ProfileSummary';
 import ProfileStatus from 'src/components/common/molecules/profilleStatus/ProfileStatus';
-import { RootState } from 'src/redux/redux-store';
-import {
-  followUsersThunkCreator,
-  getUsersThunkCreator,
-  unfollowUsersThunkCreator,
-} from 'src/redux/usersReducer';
-import { ProfileType, SaveProfilePhoto } from 'src/types';
+import { ProfileType, SaveProfilePhoto, UserType } from 'src/types';
 
 import classes from './ProfileInfoContainer.module.css';
 
@@ -35,30 +29,46 @@ const ProfileInfoContainer: FC<Props> = ({
   status,
   updateStatus,
 }) => {
-  const [isDialogOpen, setDialogOpen] = useState(false);
-  const [isPopperOpen, setPopperOpen] = useState(false);
-  const dispatch = useDispatch();
   const { t } = useTranslation();
-
-  const followingInProgress = useSelector(
-    (state: RootState) => state.users.followingInProgressUsers
-  );
-
-  const users = useSelector((state: RootState) => state.users.users);
+  const [companion, setCompanion] = useState<UserType>();
+  const [followed, setFollowed] = useState<boolean>();
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const { userId, fullName, photos } = profile;
 
   useEffect(() => {
-    if (!isOwner && profile?.userId) {
-      dispatch(getUsersThunkCreator(1, 30, profile.fullName));
+    setFollowed(undefined);
+    setFailed(false);
+    if (isOwner || userId === null) {
+      return;
     }
-  }, [dispatch, isOwner, profile?.userId, profile?.fullName]);
-
-  const handleDialogOpen = () => {
-    setDialogOpen((prevState) => !prevState);
-  };
+    let active = true;
+    const loadFollow = async () => {
+      try {
+        const following = await usersApi.isFollowing(userId);
+        if (active) {
+          setFollowed(following);
+        }
+      } catch {
+        if (active) {
+          setFailed(true);
+        }
+      }
+    };
+    loadFollow();
+    return () => {
+      active = false;
+    };
+  }, [isOwner, userId, retry]);
 
   const user =
-    users && profile?.userId
-      ? users.find((user) => user.id === profile.userId)
+    userId !== null && followed !== undefined
+      ? {
+          id: userId,
+          followed,
+          name: fullName,
+          photos: photos ?? { small: null, large: null },
+        }
       : undefined;
 
   return (
@@ -86,27 +96,30 @@ const ProfileInfoContainer: FC<Props> = ({
               </Button>
             </>
           ) : (
-            user && (
-              <>
-                <FollowButtons
-                  followingInProgress={followingInProgress}
-                  unfollowUsers={(id) =>
-                    dispatch(unfollowUsersThunkCreator(id))
-                  }
-                  followUsers={(id) => dispatch(followUsersThunkCreator(id))}
-                  user={user}
-                />
-                {user.followed && (
-                  <Button
-                    type="button"
-                    variant="contained"
-                    onClick={handleDialogOpen}
-                  >
-                    {t('users.message')}
-                  </Button>
-                )}
-              </>
-            )
+            <>
+              {failed && (
+                <Button
+                  type="button"
+                  onClick={() => setRetry((value) => value + 1)}
+                >
+                  {t('chat.retry')}
+                </Button>
+              )}
+              {user && (
+                <>
+                  <FollowButtons user={user} onChange={setFollowed} />
+                  {user.followed && (
+                    <Button
+                      type="button"
+                      variant="contained"
+                      onClick={() => setCompanion(user)}
+                    >
+                      {t('users.message')}
+                    </Button>
+                  )}
+                </>
+              )}
+            </>
           )
         }
       >
@@ -116,15 +129,10 @@ const ProfileInfoContainer: FC<Props> = ({
           updateStatus={isOwner ? updateStatus : undefined}
         />
       </ProfileSummary>
-      {!isOwner && user && (
-        <DialogModalWrapper
-          isDialogOpen={isDialogOpen}
-          setPopperOpen={setPopperOpen}
-          handleDialogOpen={handleDialogOpen}
-          companion={user}
-          isPopperOpen={isPopperOpen}
-        />
-      )}
+      <DialogModalWrapper
+        companion={companion}
+        onClose={() => setCompanion(undefined)}
+      />
     </>
   );
 };

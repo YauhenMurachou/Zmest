@@ -1,6 +1,122 @@
-.dialogs {
-	max-width: 55rem;
-	margin: 1rem;
-	border: 1px solid var(--grey-light-3);
-	border-radius: 0.5rem;
+.page {
+  --inset: clamp(1rem, 2.2vw, 2rem);
+  margin: var(--inset) auto;
+  width: min(100% - 2 * var(--inset), 78rem);
+  height: calc(100% - 2 * var(--inset));
+  min-height: 23rem;
+  display: grid;
+  grid-template-columns: clamp(19rem, 32%, 24rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--white-main);
+  border: 1px solid var(--surface-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 20px #20244605;
+  overflow: hidden;
+}
+
+.page button {
+  text-transform: none;
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+.page a:focus-visible,
+.page button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.inbox {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--surface-border);
+}
+
+.rows {
+  overflow-y: auto;
+  padding: 0.5rem 0.75rem;
+}
+
+.inbox .loader {
+  margin: 2rem auto;
+}
+
+.notice {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.notice button {
+  margin-top: 0.5rem;
+  color: var(--accent);
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.welcome img {
+  width: min(22rem, 75%);
+  max-height: 35%;
+  object-fit: contain;
+  margin-bottom: 1.75rem;
+}
+
+.welcome h2 {
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  letter-spacing: -0.035em;
+}
+
+.welcome p {
+  margin: 0.625rem 0 1.5rem;
+  line-height: 1.55;
+  max-width: 24rem;
+  color: var(--text-muted);
+  text-wrap: balance;
+}
+
+.welcome button {
+  background: var(--accent);
+  border-radius: 0.75rem;
+  padding: 0.725rem 1.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.welcome button:hover {
+  background: #463bc4;
+}
+
+@media (max-width: 980px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    --inset: 1rem;
+  }
+
+  .inbox {
+    border: 0;
+  }
+
+  .welcome,
+  .page[data-open='true'] .inbox {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    --inset: 0px;
+    border-radius: 0;
+    border: 0;
+    min-height: min(20rem, 100%);
+  }
 }

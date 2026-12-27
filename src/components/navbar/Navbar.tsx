@@ -2,19 +2,22 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { IconButton } from '@mui/material';
 import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { NavLink } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { NavLink, useRouteMatch } from 'react-router-dom';
 
+import UnreadBadge from 'src/components/common/atoms/unreadBadge/UnreadBadge';
 import { useTranslateData } from 'src/hooks/useTranslateData';
-import { messagesListCleared } from 'src/redux/dialogsReducer';
 import { RootState } from 'src/redux/redux-store';
 
 import classes from './Navbar.module.css';
 
+import { useUnreadCount } from './useUnreadCount';
+
 const Navbar: FC<{ onClose?: () => void }> = ({ onClose }) => {
-  const dispatch = useDispatch();
   const { userId } = useSelector((state: RootState) => state.auth);
-  const { navBarData } = useTranslateData();
+  const friendsOpen = Boolean(useRouteMatch('/Friends'));
+  const unreadMessages = useUnreadCount(userId, Boolean(onClose));
+  const { navBarData } = useTranslateData(unreadMessages);
   const { t } = useTranslation();
 
   return (
@@ -31,21 +34,22 @@ const Navbar: FC<{ onClose?: () => void }> = ({ onClose }) => {
           </IconButton>
         )}
       </div>
-      {navBarData.map(({ icon, path, text }) => (
+      {navBarData.map(({ icon, path, text, unreadCount }) => (
         <NavLink
           key={path || 'profile'}
           to={path || `/Profile/${userId}`}
+          isActive={(match) =>
+            Boolean(match) || (path === '/Users' && friendsOpen)
+          }
           activeClassName={classes.activeLink}
           className={classes.item}
-          onClick={() => {
-            if (path === '/Dialogs') {
-              dispatch(messagesListCleared());
-            }
-            onClose?.();
-          }}
+          onClick={onClose}
         >
           {icon}
           {text}
+          {unreadCount !== undefined && (
+            <UnreadBadge className={classes.badge} count={unreadCount} />
+          )}
         </NavLink>
       ))}
       <small className={classes.copyright}>

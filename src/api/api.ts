@@ -133,7 +133,7 @@ export type CurrentUserData = {
 export type User = {
   id: number;
   name: string;
-  status?: string;
+  status?: string | null;
   photos: {
     small: string | null;
     large: string | null;
@@ -219,8 +219,8 @@ export type Dialog = {
   id: number;
   userId: number;
   userName: string;
-  lastMessage: string;
-  lastMessageAddedAt: string;
+  lastMessage: string | null;
+  lastMessageAddedAt: string | null;
   newMessages: number;
   photos: {
     small: string | null;
@@ -289,8 +289,10 @@ export const authAPI = {
 
 // Users API
 export const usersAPI = {
-  getUsers: (page = 1, count = 10, term = '') =>
-    api.get<UsersResponse>(`/users?page=${page}&count=${count}&term=${term}`),
+  getUsers: (page = 1, count = 10, term = '', friends = false) =>
+    api.get<UsersResponse>('/users', {
+      params: { page, count, term, followed: friends || undefined },
+    }),
 };
 
 // Profile API
@@ -360,7 +362,10 @@ export const dialogsAPI = {
     }),
 
   sendMessage: (userId: number, data: SendMessageRequestData) =>
-    api.post<ApiResponse<Message>>(`/dialogs/${userId}/messages`, data),
+    api.post<ApiResponse<Omit<Message, 'viewed' | 'spam' | 'deletedBy'>>>(
+      `/dialogs/${userId}/messages`,
+      data
+    ),
 
   getMessageViewedStatus: (messageId: number) =>
     api.get<ApiResponse<MessageViewedStatus>>(

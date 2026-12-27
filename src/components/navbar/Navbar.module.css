@@ -38,6 +38,11 @@
   font-size: 1.375rem;
 }
 
+.badge {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
 .item:hover {
   background: var(--surface-canvas);
   color: var(--text-primary);

@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Router, Switch } from 'react-router-dom';
 
 import App from 'src/App';
 import { api } from 'src/api/api';
+import { dialogsApi } from 'src/api/dialogsApi';
 import i18n from 'src/i18n';
 import { authActions } from 'src/redux/authReducer';
 import {
@@ -193,6 +194,7 @@ test('stopping before the ticket arrives prevents a stale connection', async () 
 });
 
 test('one chat connection survives route changes and stops on logout', async () => {
+  jest.spyOn(dialogsApi, 'getNewMessagesCount').mockResolvedValue([]);
   const post = jest.spyOn(api, 'post').mockResolvedValue(ticket);
   store.dispatch(authActions.setUserDataActionCreator(null, null, null, false));
   const history = createMemoryHistory({ initialEntries: ['/Chat'] });

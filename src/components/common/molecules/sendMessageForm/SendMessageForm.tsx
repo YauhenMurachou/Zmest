@@ -1,130 +1,152 @@
-import SendIcon from '@mui/icons-material/Send';
-import TagFacesIcon from '@mui/icons-material/TagFaces';
-import {
-  Button,
-  IconButton,
-  InputAdornment,
-  OutlinedInput,
-} from '@mui/material';
-import EmojiPicker, { EmojiClickData } from 'emoji-picker-react';
+import InsertEmoticonRoundedIcon from '@mui/icons-material/InsertEmoticonRounded';
+import SendRoundedIcon from '@mui/icons-material/SendRounded';
+import { IconButton, InputBase, Popover } from '@mui/material';
+import EmojiPicker, { EmojiStyle } from 'emoji-picker-react';
 import { FC, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useClickOutside } from 'src/hooks/useClickOutside';
 import { ChatStatus } from 'src/types';
 
-import classes from './SendMessageForm.module.css';
+import styles from './SendMessageForm.module.css';
 
+type Send = (message: string) => Promise<void>;
 type Props = {
   status?: ChatStatus;
-  sendMessageChat?: (message: string) => Promise<void>;
-  sendMessageDialog?: (newMessage: string) => void;
+  disabled?: boolean;
+  onSend: Send;
 };
 
-export const SendMessageForm: FC<Props> = ({
-  status,
-  sendMessageChat,
-  sendMessageDialog,
-}) => {
+export const SendMessageForm: FC<Props> = ({ status, disabled, onSend }) => {
+  const { t } = useTranslation();
   const [message, setMessage] = useState('');
-  const [showEmoji, setShowEmoji] = useState(false);
-  const emojiRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
-  const { t } = useTranslation();
+  const limit = status ? 2000 : 5000;
+  const body = message.trim();
+  const tooLong = body.length > limit;
+  const blocked =
+    disabled || sending || tooLong || (status && status !== 'ready') || !body;
 
-  const tooLong = sendMessageChat && message.trim().length > 2000;
-  const disabled =
-    sending || tooLong || (status && status !== 'ready') || !message.trim();
-
-  const handleMessage = async () => {
-    if (disabled) {
+  const submit = async () => {
+    if (blocked || inFlight.current) {
       return;
     }
-    if (sendMessageChat) {
-      setSending(true);
-      setSendFailed(false);
-      try {
-        await sendMessageChat(message);
-      } catch {
-        setSendFailed(true);
-        return;
-      } finally {
-        setSending(false);
-      }
+    inFlight.current = true;
+    setSending(true);
+    setSendFailed(false);
+    try {
+      await onSend(body);
+      setMessage('');
+    } catch {
+      setSendFailed(true);
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+      input.current?.focus();
     }
-    if (sendMessageDialog) {
-      sendMessageDialog(message);
-    }
-    setMessage('');
   };
 
-  const handleShowEmoji = () => {
-    setShowEmoji((prevState) => !prevState);
+  const update = (value: string) => {
+    setMessage(value);
+    setSendFailed(false);
   };
-  const handleEmojiClick = (emojiData: EmojiClickData) => {
-    setMessage(message + emojiData.emoji);
+
+  const insert = (value: string) => {
+    const field = input.current;
+    if (!field) {
+      return;
+    }
+    const { selectionStart, selectionEnd } = field;
+    update(
+      message.slice(0, selectionStart) + value + message.slice(selectionEnd)
+    );
+    setAnchor(null);
+    requestAnimationFrame(() => {
+      if (input.current === field) {
+        field.focus();
+        const cursor = selectionStart + value.length;
+        field.setSelectionRange(cursor, cursor);
+      }
+    });
   };
-  const handleClickOutside = () => setShowEmoji(false);
-  useClickOutside(emojiRef, handleClickOutside);
 
   return (
-    <div className={classes.addMessageForm}>
-      <OutlinedInput
-        placeholder={t('chat.enter') as string}
-        multiline
-        maxRows={4}
-        value={message}
-        readOnly={sending}
-        onChange={(e) => {
-          setMessage(e.currentTarget.value);
-          setSendFailed(false);
-        }}
-        fullWidth
-        onKeyDown={(e) => {
-          if (sending) {
-            return;
-          }
-          if (e.ctrlKey && e.key === 'Enter') {
-            setMessage(`${message}\r\n`);
-          } else if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            handleMessage();
-          }
-        }}
-        autoFocus
-        endAdornment={
-          <InputAdornment position="end">
-            <IconButton
-              type="button"
-              disabled={sending}
-              onClick={handleShowEmoji}
-              edge="end"
-            >
-              <TagFacesIcon />
-            </IconButton>
-          </InputAdornment>
-        }
-      />
-      {showEmoji && !sending && (
-        <div className={classes.emojiContainer} ref={emojiRef}>
-          <EmojiPicker
-            onEmojiClick={handleEmojiClick}
-            autoFocusSearch={false}
+    <div className={styles.form}>
+      <div className={styles.row}>
+        <div className={styles.field}>
+          <InputBase
+            inputRef={input}
+            placeholder={t('chat.enter') ?? ''}
+            inputProps={{ 'aria-label': t('chat.enter') ?? '' }}
+            multiline
+            maxRows={4}
+            value={message}
+            readOnly={sending}
+            onChange={(event) => update(event.target.value)}
+            fullWidth
+            onKeyDown={(event) => {
+              if (
+                sending ||
+                event.key !== 'Enter' ||
+                event.nativeEvent.isComposing ||
+                event.shiftKey
+              ) {
+                return;
+              }
+              event.preventDefault();
+              if (event.ctrlKey) {
+                insert('\n');
+              } else {
+                submit();
+              }
+            }}
           />
+          <IconButton
+            type="button"
+            aria-label={t('dialogs.emoji') ?? ''}
+            aria-expanded={Boolean(anchor)}
+            disabled={sending}
+            onClick={(event) => setAnchor(event.currentTarget)}
+          >
+            <InsertEmoticonRoundedIcon />
+          </IconButton>
         </div>
+        <IconButton
+          className={styles.send}
+          type="button"
+          onClick={submit}
+          disabled={blocked}
+          aria-label={t('chat.send') ?? ''}
+        >
+          <SendRoundedIcon />
+        </IconButton>
+      </div>
+      {anchor && (
+        <Popover
+          open
+          anchorEl={anchor}
+          onClose={() => setAnchor(null)}
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        >
+          <EmojiPicker
+            onEmojiClick={({ emoji }) => insert(emoji)}
+            autoFocusSearch={false}
+            searchPlaceHolder={t('dialogs.searchEmoji') ?? ''}
+            emojiStyle={EmojiStyle.NATIVE}
+            previewConfig={{ showPreview: false }}
+            width="min(340px, calc(100vw - 36px))"
+            height="min(400px, 70dvh)"
+          />
+        </Popover>
       )}
-      {tooLong && <div role="alert">{t('chat.tooLong')}</div>}
+      {tooLong && (
+        <div role="alert">{t(status ? 'chat.tooLong' : 'dialogs.tooLong')}</div>
+      )}
       {sendFailed && <div role="alert">{t('chat.sendFailed')}</div>}
-      <Button
-        type="button"
-        onClick={handleMessage}
-        disabled={disabled}
-        variant="contained"
-        endIcon={<SendIcon />}
-      >
-        {t('chat.send')}
-      </Button>
     </div>
   );
 };

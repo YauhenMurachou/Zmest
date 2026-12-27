@@ -1,21 +1,25 @@
 import { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-const NotFound: FC = () => (
-    <div style={{
-      textAlign: 'center',
-      padding: '50px',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: '60vh'
-    }}>
+const NotFound: FC = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div
+      style={{
+        textAlign: 'center',
+        padding: '50px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '60vh',
+      }}
+    >
       <h1 style={{ fontSize: '48px', marginBottom: '20px' }}>404</h1>
-      <h2 style={{ marginBottom: '20px' }}>Page Not Found</h2>
-      <p style={{ marginBottom: '30px' }}>
-        The page you're looking for doesn't exist or has been moved.
-      </p>
+      <h2 style={{ marginBottom: '20px' }}>{t('notFound.title')}</h2>
+      <p style={{ marginBottom: '30px' }}>{t('notFound.description')}</p>
       <Link
         to="/"
         style={{
@@ -23,12 +27,13 @@ const NotFound: FC = () => (
           backgroundColor: '#1976d2',
           color: 'white',
           textDecoration: 'none',
-          borderRadius: '4px'
+          borderRadius: '4px',
         }}
       >
-        Go to Home Page
+        {t('notFound.home')}
       </Link>
     </div>
   );
+};
 
 export default NotFound;

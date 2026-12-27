@@ -1,16 +1,12 @@
-export type Timeout = ReturnType<typeof setTimeout>;
-
-export type ID = { id: number; page?: number };
-
 export type UserType = {
   id: number;
   name: string;
-  status: string;
+  status?: string | null;
   photos: { small: string | null; large: string | null };
   followed: boolean;
   city?: boolean;
   country?: boolean;
-  uniqueUrlName: null | string;
+  uniqueUrlName?: null | string;
 };
 
 export type FriendsType = {
@@ -48,14 +44,9 @@ export type Dialog = {
   id: number;
   userId: number;
   userName: string;
-  lastMessage?: string;
-  lastMessageAddedAt?: string;
+  lastMessage?: string | null;
+  lastMessageAddedAt?: string | null;
   newMessages: number;
-  // Backward compatibility fields (optional)
-  hasNewMessages?: boolean;
-  lastDialogActivityDate?: string;
-  lastUserActivityDate?: string;
-  newMessagesCount?: number;
   photos: {
     small: string | null | undefined;
     large: string | null | undefined;
@@ -79,10 +70,7 @@ export type MessageType = {
 export type MessagesListType = {
   items: MessageType[];
   totalCount: number;
-  error: null | string;
 };
-
-export type NewMessage = { id: number; body: string };
 
 export type ChatMessage = {
   userName: string;
