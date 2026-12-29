@@ -8,6 +8,7 @@ import { dialogsApi, messagesPageSize } from 'src/api/dialogsApi';
 import { usersApi } from 'src/api/usersApi';
 import i18n from 'src/i18n';
 import { authActions } from 'src/redux/authReducer';
+import { unreadCountsReceived } from 'src/redux/dialogsReducer';
 import store from 'src/redux/redux-store';
 import { Dialog, MessageType, MessagesListType } from 'src/types';
 
@@ -260,4 +261,53 @@ test('direct access to an unknown non-friend never enables a new message', async
   expect(screen.queryByRole('textbox')).toBeNull();
   await click(screen.getByRole('link', { name: 'Back to dialogs' }));
   screen.getByText('Your messages');
+});
+
+test('a background thread stays unread until viewed, then refreshes arrivals without losing a draft', async () => {
+  const hidden = jest.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  jest.spyOn(document, 'hasFocus').mockReturnValue(true);
+  const read = jest
+    .spyOn(dialogsApi, 'getMessagesList')
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce({ items: [message(7)], totalCount: 1 });
+  await mount('/Dialogs/2');
+  expect(read).not.toHaveBeenCalled();
+  hidden.mockReturnValue(false);
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(read).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: 'My draft' },
+  });
+  hidden.mockReturnValue(true);
+  await act(async () => {
+    store.dispatch(unreadCountsReceived([{ userId: 2, newMessages: 1 }]));
+  });
+  expect(read).toHaveBeenCalledTimes(1);
+  hidden.mockReturnValue(false);
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'));
+  });
+  expect(read).toHaveBeenCalledTimes(2);
+  screen.getByDisplayValue('My draft');
+  expect(screen.getAllByText('Line 7')).toHaveLength(2);
+  expect(store.getState().dialogs.dialogs[0].newMessages).toBe(0);
+});
+
+test('a new sender in a poll is added to the open inbox without opening their thread', async () => {
+  await mount();
+  jest
+    .spyOn(dialogsApi, 'getAllDialogs')
+    .mockResolvedValue([
+      { ...sam, id: 101, userId: 5, userName: 'Kim', newMessages: 1 },
+      ada,
+      sam,
+    ]);
+  await act(async () => {
+    store.dispatch(unreadCountsReceived([{ userId: 5, newMessages: 1 }]));
+  });
+  screen.getByRole('link', { name: /Kim/ });
+  expect(dialogsApi.getMessagesList).not.toHaveBeenCalled();
+  expect(dialogsApi.getAllDialogs).toHaveBeenCalledTimes(2);
 });

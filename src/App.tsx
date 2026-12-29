@@ -8,6 +8,7 @@ import { subscribeToSessionChange } from 'src/api/sessionToken';
 import CorseError from 'src/components/common/atoms/corseError/CorseError';
 import Loader from 'src/components/common/atoms/loader/Loader';
 import ServerWait from 'src/components/common/molecules/serverWait/ServerWait';
+import { useMessageNotifications } from 'src/hooks/useMessageNotifications';
 import { MaterialProvider } from 'src/providers/MaterialProvider';
 import { initializedThunkCreator } from 'src/redux/appReducer';
 import { clearSession } from 'src/redux/authReducer';
@@ -71,6 +72,8 @@ const App: FC = () => {
   const sessionUserId = useSelector((state: RootState) =>
     state.auth.isAuth ? state.auth.userId : null
   );
+
+  useMessageNotifications(sessionUserId);
 
   useEffect(() => {
     dispatch(initializedThunkCreator());

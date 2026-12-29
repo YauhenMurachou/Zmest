@@ -1,7 +1,7 @@
 import { chatApi, chatHistoryLimit } from 'src/api/chatApi';
+import { receiveNotification } from 'src/notifications/messageNotifications';
 import { CommonActionTypes, CommonThunkType } from 'src/redux/redux-store';
 import { ChatMessage, ChatStatus } from 'src/types';
-import { checkPageStatus } from 'src/utils/checkNotification';
 
 type ChatState = {
   messages: ChatMessage[];
@@ -77,12 +77,13 @@ export const startMessagesThunkCreator =
       onMessage: (message) => {
         const previous = getState().chat;
         dispatch(chatActions.messageReceived(message));
+        const { userId } = getState().auth;
         if (
           previous !== getState().chat &&
-          message.userId !== getState().auth.userId &&
-          (document.hidden || !/^#\/chat(?:[/?]|$)/i.test(window.location.hash))
+          userId !== null &&
+          message.userId !== userId
         ) {
-          checkPageStatus();
+          receiveNotification({ type: 'chat', id: message.id });
         }
       },
     });

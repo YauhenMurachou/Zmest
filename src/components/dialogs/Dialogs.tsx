@@ -1,6 +1,6 @@
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { Button, CircularProgress } from '@mui/material';
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { Redirect, useParams } from 'react-router-dom';
@@ -22,16 +22,22 @@ const Dialogs: FC = () => {
   const { id } = useParams<{ id?: string }>();
   const userId = Number(id);
   const ownId = useSelector((state: RootState) => state.auth.userId);
-  const { dialogs, listStatus } = useSelector(
+  const { dialogs, listStatus, unlistedUnread } = useSelector(
     (state: RootState) => state.dialogs
   );
   const [search, setSearch] = useState('');
   const [unread, setUnread] = useState(false);
   const [composing, setComposing] = useState(false);
 
+  const firstLoad = useRef(true);
+  const missingSender = unlistedUnread > 0 && listStatus === 'ready';
   useEffect(() => {
-    dispatch(getDialogsAction());
-  }, [dispatch]);
+    // Counts for a first-time sender have no inbox row to update yet.
+    if (firstLoad.current || missingSender) {
+      firstLoad.current = false;
+      dispatch(getDialogsAction());
+    }
+  }, [dispatch, missingSender]);
 
   if (
     id &&

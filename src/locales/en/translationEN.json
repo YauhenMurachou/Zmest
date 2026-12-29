@@ -12,11 +12,7 @@
     "russian": "Russian",
     "signin": "You signed in as",
     "signout": "Log out",
-    "choose": "Choose language",
-    "mute": "Mute notifications",
-    "unmute": "Unmute notifications",
-    "off": "Turn off notifications",
-    "on": "Turn on notifications"
+    "choose": "Choose language"
   },
   "navbar": {
     "profile": "My profile",
@@ -188,6 +184,20 @@
     "status": "Status",
     "click": "Edit status",
     "add": "Add a status"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Changes are saved automatically in this browser. Alerts stay quiet while you’re viewing the conversation.",
+    "private": "Private messages",
+    "sound": "Sound",
+    "browser": "Browser notifications",
+    "preview": "Preview sound for {{name}}",
+    "newPrivate": "New private message",
+    "denied": "Notifications are blocked. Allow them in your browser’s site settings.",
+    "unsupported": "Browser notifications are unavailable on this device.",
+    "permissionError": "Permission wasn’t granted. Turn on browser notifications to try again.",
+    "soundError": "Couldn’t play the sound. Check your browser’s audio settings.",
+    "temporary": "Browser storage is unavailable. These changes apply only to this tab."
   },
   "settings": {
     "title": "Personal information",
