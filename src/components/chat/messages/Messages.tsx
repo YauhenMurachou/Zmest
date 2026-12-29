@@ -1,106 +1,201 @@
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import { Tooltip } from '@mui/material';
-import classNames from 'classnames';
-import { FC, memo, useEffect, useRef } from 'react';
+import ArrowDownwardRoundedIcon from '@mui/icons-material/ArrowDownwardRounded';
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
+import { Button, IconButton } from '@mui/material';
+import { FC, memo, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { NavLink } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
 
-import { useTranslateData } from 'src/hooks/useTranslateData';
-import avatar from 'src/images/avatar.png';
+import ProfileAvatar from 'src/components/common/atoms/profileAvatar/ProfileAvatar';
 import { chatActions } from 'src/redux/chatReducer';
-import { RootState } from 'src/redux/redux-store';
 import { ChatMessage } from 'src/types';
+import { convertDateInTime, formatMessageDay } from 'src/utils/date';
 
-import classes from './Messages.module.css';
+import room from '../ChatPage.module.css';
+import styles from './Messages.module.css';
 
-const Message: FC<ChatMessage> = memo(
-  ({ message, userName, photo, userId, id, deleted }) => {
-    const dispatch = useDispatch();
-    const { t } = useTranslation();
-    const { deletedNotify } = useTranslateData();
+const groupInterval = 5 * 60 * 1000;
 
-    const handleDeleteMessage = () => {
-      dispatch(chatActions.setDeleted(id, true));
-    };
+type RowProps = {
+  item: ChatMessage;
+  mine: boolean;
+  continuation: boolean;
+  showDay: boolean;
+};
 
-    const handleRestoreMessage = () => {
-      dispatch(chatActions.setDeleted(id, false));
-    };
-
-    const [deletion, recovery] =
-      deleted && deletedNotify ? deletedNotify.split('.') : [];
-
-    return (
-      <div
-        className={classNames(classes.messageContainer, {
-          [classes.deleted]: deleted,
-        })}
-      >
-        <div className={classes.messageBlock}>
-          {!deleted && (
-            <NavLink to={'/profile/' + userId}>
-              <img
-                src={photo ?? avatar}
-                alt={userName}
-                className={classes.avatar}
-              />
-            </NavLink>
+const Message = memo(({ item, mine, continuation, showDay }: RowProps) => {
+  const { t, i18n } = useTranslation();
+  const dispatch = useDispatch();
+  const { id, userId, userName, photo, createdAt, message, hidden } = item;
+  const profile = '/Profile/' + userId;
+  return (
+    <li className={room.speaker} data-tone={userId % 6}>
+      {showDay && createdAt && (
+        <div className={styles.day}>
+          {formatMessageDay(
+            createdAt,
+            i18n.resolvedLanguage,
+            t('dialogs.today')
           )}
-          <div>
-            {!deleted && (
-              <NavLink to={'/profile/' + userId}>
-                <div className={classes.author}>{userName}</div>
-              </NavLink>
-            )}
-            {!deleted && <div className={classes.message}>{message}</div>}
-            {deleted && (
-              <div className={classes.message}>
-                <span>{deletion}</span>.{' '}
-                <span
-                  className={classes.recovery}
-                  onClick={handleRestoreMessage}
-                  role="button"
-                >
-                  {recovery}
-                </span>
-              </div>
-            )}
-          </div>
         </div>
-        {!deleted && (
-          <div className={classes.iconWrapper}>
-            <Tooltip
-              title={t('chat.delete') as string}
-              arrow
-              placement="bottom-start"
-            >
-              <DeleteOutlineIcon
-                onClick={handleDeleteMessage}
-                className={classes.icon}
-              />
-            </Tooltip>
-          </div>
+      )}
+      <div className={styles.row} data-mine={mine} data-grouped={continuation}>
+        {!mine && !continuation && (
+          <Link to={profile} aria-label={userName} className={styles.portrait}>
+            <ProfileAvatar
+              name={userName}
+              photo={photo}
+              className={room.avatar}
+            />
+          </Link>
+        )}
+        <div className={styles.bubble} data-hidden={!!hidden}>
+          {!mine && !continuation && (
+            <Link to={profile} className={styles.author}>
+              <bdi>{userName}</bdi>
+            </Link>
+          )}
+          {hidden ? (
+            <div className={styles.hidden}>
+              {t('chat.hidden')}
+              <button
+                type="button"
+                onClick={() => dispatch(chatActions.setHidden(id, false))}
+              >
+                {t('chat.restore')}
+              </button>
+            </div>
+          ) : (
+            <p dir="auto">{message}</p>
+          )}
+          {createdAt && (
+            <time dateTime={createdAt}>
+              {convertDateInTime(createdAt).slice(0, 5)}
+            </time>
+          )}
+        </div>
+        {!hidden && (
+          <IconButton
+            type="button"
+            size="small"
+            className={styles.hide}
+            aria-label={t('chat.hide') ?? ''}
+            title={t('chat.hide') ?? ''}
+            onClick={() => dispatch(chatActions.setHidden(id, true))}
+          >
+            <VisibilityOffOutlinedIcon fontSize="small" />
+          </IconButton>
         )}
       </div>
-    );
-  }
-);
-
-export const Messages: FC = memo(() => {
-  const messages = useSelector((state: RootState) => state.chat.messages);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    scrollRef.current?.scrollIntoView();
-  }, [messages]);
-
-  return (
-    <div className={classes.messagesWrapper}>
-      {messages.map((message) => (
-        <Message key={message.id} {...message} />
-      ))}
-      <div ref={scrollRef}></div>
-    </div>
+    </li>
   );
 });
+
+type Props = {
+  messages: ChatMessage[];
+  ownId: number;
+  query: string;
+};
+
+export const Messages: FC<Props> = ({ messages, ownId, query }) => {
+  const { t } = useTranslation();
+  const visible = query
+    ? messages.filter(
+        (item) =>
+          !item.hidden &&
+          (item.message.toLowerCase().includes(query) ||
+            item.userName.toLowerCase().includes(query))
+      )
+    : messages;
+  const last = visible[visible.length - 1];
+  const list = useRef<HTMLUListElement>(null);
+  const pinned = useRef(true);
+  const [away, setAway] = useState(false);
+
+  const jump = () => {
+    const element = list.current;
+    if (element) {
+      element.scrollTop = element.scrollHeight;
+    }
+    pinned.current = true;
+    setAway(false);
+  };
+
+  useLayoutEffect(jump, [query]);
+
+  useLayoutEffect(() => {
+    if (pinned.current || (last?.userId === ownId && !query)) {
+      jump();
+    }
+  }, [last?.id, last?.userId, ownId, query]);
+
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) {
+        jump();
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className={styles.timeline}>
+      <ul
+        ref={list}
+        aria-label={t('chat.title') ?? ''}
+        aria-live="polite"
+        aria-relevant="additions"
+        className={styles.list}
+        tabIndex={0}
+        onScroll={({ currentTarget }) => {
+          const { scrollHeight, scrollTop, clientHeight } = currentTarget;
+          pinned.current = scrollHeight - scrollTop - clientHeight < 48;
+          setAway(!pinned.current);
+        }}
+      >
+        {!visible.length && (
+          <li className={styles.noMatches}>{t('dialogs.noResults')}</li>
+        )}
+        {visible.map((item, index) => {
+          const previous = visible[index - 1];
+          const date = item.createdAt && new Date(item.createdAt);
+          const before = previous?.createdAt && new Date(previous.createdAt);
+          const showDay =
+            !!date &&
+            (!before || date.toDateString() !== before.toDateString());
+          const continuation =
+            !query &&
+            !showDay &&
+            previous?.userId === item.userId &&
+            !!date &&
+            !!before &&
+            Math.abs(date.getTime() - before.getTime()) < groupInterval;
+          return (
+            <Message
+              key={item.id}
+              item={item}
+              mine={item.userId === ownId}
+              showDay={showDay}
+              continuation={continuation}
+            />
+          );
+        })}
+      </ul>
+      {away && (
+        <Button
+          type="button"
+          className={styles.jump}
+          onClick={jump}
+          startIcon={<ArrowDownwardRoundedIcon />}
+        >
+          {t('chat.latest')}
+        </Button>
+      )}
+    </div>
+  );
+};

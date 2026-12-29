@@ -35,7 +35,6 @@ export const useTranslateData = (unreadMessages?: number) => {
       text: i18n.t('navbar.chat'),
     },
   ];
-  const deletedNotify = i18n.t('chat.deletedMessage');
 
-  return { navBarData, deletedNotify };
+  return { navBarData };
 };

@@ -1,5 +1,7 @@
 import { MessageType, SeparateMessagesType } from 'src/types';
 
+import { getLocale } from './locale';
+
 export const convertDate = (date: string) => {
   const local = new Date(date);
   const day = String(local.getDate()).padStart(2, '0');
@@ -27,4 +29,19 @@ export const separateByDate = (messages: MessageType[]) => {
     separatedMessages[date].push(message);
   });
   return separatedMessages;
+};
+
+export const formatMessageDay = (
+  value: string,
+  language: string | undefined,
+  today: string
+) => {
+  const day = new Date(value);
+  return day.toDateString() === new Date().toDateString()
+    ? today
+    : day.toLocaleDateString(getLocale(language), {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
 };

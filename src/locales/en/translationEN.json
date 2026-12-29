@@ -58,7 +58,7 @@
   "chat": {
     "title": "General chat",
     "connecting": "Connecting to chat…",
-    "empty": "No messages yet. Start the conversation!",
+    "empty": "No messages yet",
     "unavailable": "Couldn’t connect to chat.",
     "retry": "Retry",
     "sendFailed": "Couldn’t send your message. Please try again.",
@@ -66,8 +66,19 @@
     "send": "send",
     "enter": "Enter your message",
     "delete": "Delete message",
-    "deletedMessage": "Message deleted. Restore",
-    "newMessage": "Chat: new message"
+    "newMessage": "Chat: new message",
+    "start": "Say hello to everyone in Zmest.",
+    "pending": "Connecting…",
+    "error": "Disconnected",
+    "ready": "Connected",
+    "visibility": "Visible to all members",
+    "search": "Search recent messages",
+    "speakers": "Recent speakers",
+    "latest": "Jump to latest",
+    "hide": "Hide for me",
+    "hidden": "Hidden for you",
+    "restore": "Undo",
+    "slowDown": "You’re sending messages too quickly. Wait a few seconds and try again."
   },
   "login": {
     "registration": "Sign up",
