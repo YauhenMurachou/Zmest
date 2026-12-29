@@ -7,6 +7,8 @@ type ChatHandlers = {
   onMessage: (message: ChatMessage) => void;
 };
 
+export const chatHistoryLimit = 100;
+export const chatMessageLimit = 2000;
 const connectionTimeout = 10000;
 const reconnectDelay = 3000;
 
@@ -29,19 +31,50 @@ const getSocketUrl = () => {
   return url.href;
 };
 
-const isMessage = (value: unknown): value is ChatMessage =>
-  typeof value === 'object' &&
-  value !== null &&
-  'id' in value &&
-  typeof value.id === 'number' &&
-  'userId' in value &&
-  typeof value.userId === 'number' &&
-  'userName' in value &&
-  typeof value.userName === 'string' &&
-  'message' in value &&
-  typeof value.message === 'string' &&
-  'photo' in value &&
-  (value.photo === null || typeof value.photo === 'string');
+const isId = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+
+const readMessage = (value: unknown): ChatMessage | undefined => {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('id' in value) ||
+    !isId(value.id) ||
+    !('userId' in value) ||
+    !isId(value.userId) ||
+    !('userName' in value) ||
+    typeof value.userName !== 'string' ||
+    value.userName.length > 100 ||
+    !('message' in value) ||
+    typeof value.message !== 'string' ||
+    !value.message.trim() ||
+    value.message.length > chatMessageLimit ||
+    !('photo' in value) ||
+    (value.photo !== null && typeof value.photo !== 'string')
+  ) {
+    return;
+  }
+  // Avatars are small WebP data URLs produced by the API. Never load a
+  // third-party URL supplied in a chat frame.
+  const { id, userId, userName, message, photo } = value;
+  const createdAt = 'createdAt' in value ? value.createdAt : undefined;
+  return {
+    id,
+    userId,
+    userName,
+    message,
+    photo:
+      photo &&
+      photo.length < 65536 &&
+      /^data:image\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(photo)
+        ? photo
+        : null,
+    createdAt:
+      typeof createdAt === 'string' && Number.isFinite(Date.parse(createdAt))
+        ? createdAt
+        : undefined,
+  };
+};
 
 let disconnect: (() => void) | undefined;
 
@@ -78,6 +111,9 @@ const start = (handlers: ChatHandlers) => {
   }
 
   const receive = (event: MessageEvent<unknown>) => {
+    if (signal.aborted) {
+      return;
+    }
     let frame: unknown;
     try {
       frame = JSON.parse(String(event.data));
@@ -94,21 +130,30 @@ const start = (handlers: ChatHandlers) => {
       frame.type === 'history' &&
       'messages' in frame &&
       Array.isArray(frame.messages) &&
-      frame.messages.every(isMessage)
+      frame.messages.length <= chatHistoryLimit
     ) {
+      const messages = new Map<number, ChatMessage>();
+      for (const entry of frame.messages) {
+        const message = readMessage(entry);
+        if (!message) {
+          fail();
+          return;
+        }
+        messages.set(message.id, message);
+      }
       window.clearTimeout(deadline);
       ready = true;
-      handlers.onHistory(frame.messages);
+      handlers.onHistory(
+        Array.from(messages.values()).sort((a, b) => a.id - b.id)
+      );
       return;
     }
-    if (
-      ready &&
-      frame.type === 'message' &&
-      'message' in frame &&
-      isMessage(frame.message)
-    ) {
-      handlers.onMessage(frame.message);
-      return;
+    if (ready && frame.type === 'message' && 'message' in frame) {
+      const message = readMessage(frame.message);
+      if (message) {
+        handlers.onMessage(message);
+        return;
+      }
     }
     fail();
   };
@@ -123,8 +168,12 @@ const start = (handlers: ChatHandlers) => {
     if (signal.aborted) {
       return;
     }
-    const ticket = data.data?.ticket;
-    if (data.resultCode !== ResultCodeEnum.Success || !ticket) {
+    const ticket = data?.data?.ticket;
+    if (
+      data?.resultCode !== ResultCodeEnum.Success ||
+      typeof ticket !== 'string' ||
+      !ticket.trim()
+    ) {
       fail();
       return;
     }
@@ -132,7 +181,11 @@ const start = (handlers: ChatHandlers) => {
     deadline = window.setTimeout(fail, connectionTimeout);
     const channel = new WebSocket(url);
     socket = channel;
-    channel.onopen = () => channel.send(ticket);
+    channel.onopen = () => {
+      if (!signal.aborted) {
+        channel.send(ticket);
+      }
+    };
     channel.onmessage = receive;
     channel.onclose = channel.onerror = fail;
   };
@@ -151,7 +204,7 @@ export const chatApi = {
       { message },
       { timeout: connectionTimeout }
     );
-    if (data.resultCode !== ResultCodeEnum.Success || !data.data?.id) {
+    if (data?.resultCode !== ResultCodeEnum.Success || !isId(data.data?.id)) {
       throw new Error('Chat message was not saved');
     }
   },

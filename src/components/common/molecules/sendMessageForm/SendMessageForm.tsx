@@ -1,10 +1,12 @@
 import InsertEmoticonRoundedIcon from '@mui/icons-material/InsertEmoticonRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { IconButton, InputBase, Popover } from '@mui/material';
+import axios from 'axios';
 import EmojiPicker, { EmojiStyle } from 'emoji-picker-react';
 import { FC, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { chatMessageLimit } from 'src/api/chatApi';
 import { ChatStatus } from 'src/types';
 
 import styles from './SendMessageForm.module.css';
@@ -23,8 +25,8 @@ export const SendMessageForm: FC<Props> = ({ status, disabled, onSend }) => {
   const input = useRef<HTMLTextAreaElement>(null);
   const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
-  const limit = status ? 2000 : 5000;
+  const [error, setError] = useState<string>();
+  const limit = status ? chatMessageLimit : 5000;
   const body = message.trim();
   const tooLong = body.length > limit;
   const blocked =
@@ -36,12 +38,14 @@ export const SendMessageForm: FC<Props> = ({ status, disabled, onSend }) => {
     }
     inFlight.current = true;
     setSending(true);
-    setSendFailed(false);
+    setError(undefined);
     try {
       await onSend(body);
       setMessage('');
-    } catch {
-      setSendFailed(true);
+    } catch (reason) {
+      const limited =
+        status && axios.isAxiosError(reason) && reason.response?.status === 429;
+      setError(limited ? 'chat.slowDown' : 'chat.sendFailed');
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -51,7 +55,7 @@ export const SendMessageForm: FC<Props> = ({ status, disabled, onSend }) => {
 
   const update = (value: string) => {
     setMessage(value);
-    setSendFailed(false);
+    setError(undefined);
   };
 
   const insert = (value: string) => {
@@ -146,7 +150,7 @@ export const SendMessageForm: FC<Props> = ({ status, disabled, onSend }) => {
       {tooLong && (
         <div role="alert">{t(status ? 'chat.tooLong' : 'dialogs.tooLong')}</div>
       )}
-      {sendFailed && <div role="alert">{t('chat.sendFailed')}</div>}
+      {error && <div role="alert">{t(error)}</div>}
     </div>
   );
 };

@@ -11,9 +11,16 @@ type Props = {
   onSearch: (value: string) => void;
   label: string;
   autoFocus?: boolean;
+  onEscape?: () => void;
 };
 
-const SearchField: FC<Props> = ({ search, onSearch, label, autoFocus }) => {
+const SearchField: FC<Props> = ({
+  search,
+  onSearch,
+  label,
+  autoFocus,
+  onEscape,
+}) => {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -27,6 +34,12 @@ const SearchField: FC<Props> = ({ search, onSearch, label, autoFocus }) => {
         placeholder={label}
         inputProps={{ 'aria-label': label }}
         value={search}
+        onKeyDown={(event) => {
+          if (onEscape && event.key === 'Escape') {
+            event.preventDefault();
+            onEscape();
+          }
+        }}
         onChange={(event) => onSearch(event.target.value)}
       />
       {search && (
