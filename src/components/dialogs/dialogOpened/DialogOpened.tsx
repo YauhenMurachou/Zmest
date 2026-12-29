@@ -71,11 +71,48 @@ const DialogOpened: FC<Props> = ({ userId, dialog }) => {
     if (!ready) {
       return;
     }
-    dispatch(getMessagesListAction({ userId, page: 1 }));
+    // Loading a thread marks it read on the server. Defer a background
+    // tab's first request until the user actually opens it.
+    const open = () => {
+      if (!document.hidden) {
+        document.removeEventListener('visibilitychange', open);
+        dispatch(getMessagesListAction({ userId, page: 1 }));
+      }
+    };
+    document.addEventListener('visibilitychange', open);
+    open();
     return () => {
+      document.removeEventListener('visibilitychange', open);
       dispatch(messagesListCleared());
     };
   }, [dispatch, userId, ready]);
+
+  useEffect(() => {
+    // Don't replace older pages while the user is reading history.
+    if (
+      !dialog?.newMessages ||
+      current?.status !== 'ready' ||
+      current.page !== 1 ||
+      sending
+    ) {
+      return;
+    }
+    const refresh = () => {
+      if (!document.hidden && document.hasFocus()) {
+        dispatch(getMessagesListAction({ userId, page: 1 }));
+      }
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [
+    dispatch,
+    userId,
+    dialog?.newMessages,
+    current?.status,
+    current?.page,
+    sending,
+  ]);
 
   const loadPage = (page: number) =>
     dispatch(getMessagesListAction({ userId, page }));

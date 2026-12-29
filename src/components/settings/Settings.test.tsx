@@ -7,6 +7,8 @@ import { MemoryRouter, Route, Switch } from 'react-router-dom';
 import { ResultCodeEnum } from 'src/api/api';
 import { profileApi } from 'src/api/profileApi';
 import i18n from 'src/i18n';
+import { getPreferences, setPreference } from 'src/notifications/preferences';
+import * as sounds from 'src/notifications/sounds';
 import { authActions, authReducer } from 'src/redux/authReducer';
 import {
   profileActions,
@@ -34,6 +36,10 @@ const profile = {
   photos: { small: null, large: null },
 };
 
+const nativeNotification = Object.getOwnPropertyDescriptor(
+  window,
+  'Notification'
+);
 let root: Root;
 let container: HTMLDivElement;
 
@@ -47,6 +53,12 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  localStorage.clear();
+  if (nativeNotification) {
+    Object.defineProperty(window, 'Notification', nativeNotification);
+  } else {
+    Reflect.deleteProperty(window, 'Notification');
+  }
   jest.restoreAllMocks();
   Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
 });
@@ -204,4 +216,103 @@ test('redirects signed-out visitors without fetching a profile', async () => {
   await mount(false);
   expect(screen.getByText('Sign in')).toBeTruthy();
   expect(read).not.toHaveBeenCalled();
+});
+
+const toggle = (name: RegExp) => screen.getByRole('checkbox', { name });
+const click = async (control: HTMLElement) => {
+  await act(async () => {
+    fireEvent.click(control);
+  });
+};
+
+test('saves sounds independently per account without submitting the profile, and previews both tones', async () => {
+  jest.spyOn(profileApi, 'getProfile').mockResolvedValue(profile);
+  const write = jest.spyOn(profileApi, 'editProfileInfo');
+  const play = jest
+    .spyOn(sounds, 'playSound')
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(false);
+  await mount();
+  screen.getByRole('checkbox', {
+    name: /Private messages.*Sound/,
+    checked: true,
+  });
+  screen.getByRole('checkbox', { name: /General chat.*Sound/, checked: false });
+  await click(toggle(/Private messages.*Sound/));
+  await click(toggle(/General chat.*Sound/));
+  expect(getPreferences(7).dialogs.sound).toBe(false);
+  expect(getPreferences(7).chat.sound).toBe(true);
+  expect(getPreferences(8).dialogs.sound).toBe(true);
+  expect(getPreferences(8).chat.sound).toBe(false);
+  await click(
+    screen.getByRole('button', { name: /Preview sound for Private/ })
+  );
+  await click(
+    screen.getByRole('button', { name: /Preview sound for General/ })
+  );
+  expect(play.mock.calls).toEqual([['dialogs'], ['chat']]);
+  screen.getByText(/check your browser’s audio settings/i);
+  expect(write).not.toHaveBeenCalled();
+  expect(
+    screen
+      .getByRole('button', { name: 'Save changes' })
+      .hasAttribute('disabled')
+  ).toBe(true);
+
+  setPreference(7, 'chat', 'sound', false);
+  act(() => {
+    window.dispatchEvent(new Event('storage'));
+  });
+  screen.getByRole('checkbox', { name: /General chat.*Sound/, checked: false });
+});
+
+test('requests permission only on opt-in and keeps the two browser settings independent', async () => {
+  jest.spyOn(profileApi, 'getProfile').mockResolvedValue(profile);
+  const api = Object.assign(jest.fn(), {
+    permission: 'default',
+    requestPermission: jest.fn(async () => {
+      api.permission = 'granted';
+      return 'granted';
+    }),
+  });
+  Object.defineProperty(window, 'Notification', {
+    configurable: true,
+    value: api,
+  });
+  await mount();
+  expect(api.requestPermission).not.toHaveBeenCalled();
+  await click(toggle(/Private messages.*Browser/));
+  expect(getPreferences(7).dialogs.browser).toBe(true);
+  expect(getPreferences(7).chat.browser).toBe(false);
+  await click(toggle(/General chat.*Browser/));
+  await click(toggle(/Private messages.*Browser/));
+  expect(api.requestPermission).toHaveBeenCalledTimes(1);
+  expect(getPreferences(7).dialogs.browser).toBe(false);
+  expect(getPreferences(7).chat).toEqual({ sound: false, browser: true });
+  api.permission = 'denied';
+  act(() => {
+    window.dispatchEvent(new Event('focus'));
+  });
+  expect(toggle(/General chat.*Browser/).hasAttribute('disabled')).toBe(true);
+  screen.getByText(/notifications are blocked/i);
+});
+
+test('denied permission leaves browser notifications off without disabling sounds', async () => {
+  jest.spyOn(profileApi, 'getProfile').mockResolvedValue(profile);
+  const api = Object.assign(jest.fn(), {
+    permission: 'default',
+    requestPermission: jest.fn().mockResolvedValue('denied'),
+  });
+  Object.defineProperty(window, 'Notification', {
+    configurable: true,
+    value: api,
+  });
+  await mount();
+  await click(toggle(/General chat.*Browser/));
+  screen.getByText(/notifications are blocked/i);
+  expect(getPreferences(7).chat.browser).toBe(false);
+  expect(toggle(/Private messages.*Browser/).hasAttribute('disabled')).toBe(
+    true
+  );
+  expect(toggle(/General chat.*Sound/).hasAttribute('disabled')).toBe(false);
 });

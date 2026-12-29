@@ -14,6 +14,7 @@ import {
 import { NewMessagesCount } from 'src/api/api';
 import { dialogsApi } from 'src/api/dialogsApi';
 import { usersApi } from 'src/api/usersApi';
+import { receiveNotification } from 'src/notifications/messageNotifications';
 import { SESSION_ENDED } from 'src/redux/authReducer';
 import {
   allDialogsGet,
@@ -31,6 +32,7 @@ import { Dialog, FriendsType, MessagesListType } from 'src/types';
 function* getAllDialogs() {
   try {
     const dialogs: Dialog[] = yield call(dialogsApi.getAllDialogs);
+    receiveNotification({ type: 'counts', items: dialogs });
     yield put(allDialogsGet(dialogs));
   } catch {
     yield put(dialogsFailed());
@@ -45,6 +47,7 @@ function* getUnreadCounts() {
       updated: take([allDialogsGet, messagesListGet]),
     });
     if (counts) {
+      receiveNotification({ type: 'counts', items: counts });
       yield put(unreadCountsReceived(counts));
     }
   } catch {
@@ -61,6 +64,7 @@ function* getMessagesList({
       payload.userId,
       payload.page
     );
+    receiveNotification({ type: 'read', id: payload.userId });
     yield put(messagesListGet({ ...payload, ...messages }));
   } catch {
     yield put(messagesFailed(payload));

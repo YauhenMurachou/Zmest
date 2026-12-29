@@ -18,6 +18,8 @@ import classes from './Settings.module.css';
 
 import layout from 'src/components/common/ProfileLayout.module.css';
 
+import NotificationSettings from './NotificationSettings';
+
 const Settings: FC = () => {
   const { userId, email, isAuth } = useSelector(
     (state: RootState) => state.auth
@@ -106,6 +108,7 @@ const Settings: FC = () => {
         >
           <span className={classes.email}>{email}</span>
         </ProfileSummary>
+        <NotificationSettings userId={userId} />
       </SettingsForm>
     </main>
   );

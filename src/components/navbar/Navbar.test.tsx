@@ -1,14 +1,16 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { Root, createRoot } from 'react-dom/client';
-import { Provider } from 'react-redux';
+import { Provider, useSelector } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 
 import { NewMessagesCount, api } from 'src/api/api';
 import { dialogsApi } from 'src/api/dialogsApi';
+import { useMessageNotifications } from 'src/hooks/useMessageNotifications';
 import i18n from 'src/i18n';
+import * as sounds from 'src/notifications/sounds';
 import { authActions } from 'src/redux/authReducer';
 import { allDialogsGet, getMessagesListAction } from 'src/redux/dialogsReducer';
-import store from 'src/redux/redux-store';
+import store, { RootState } from 'src/redux/redux-store';
 
 import Navbar from './Navbar';
 
@@ -37,16 +39,24 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   store.dispatch(authActions.endSession());
+  localStorage.clear();
   jest.restoreAllMocks();
   jest.useRealTimers();
   Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
 });
+
+const Session = () => {
+  const userId = useSelector((state: RootState) => state.auth.userId);
+  useMessageNotifications(userId);
+  return null;
+};
 
 const mount = async (path: string, onClose?: () => void) => {
   await act(async () => {
     root.render(
       <Provider store={store}>
         <MemoryRouter initialEntries={[path]}>
+          {!onClose && <Session />}
           <Navbar onClose={onClose} />
         </MemoryRouter>
       </Provider>
@@ -165,4 +175,33 @@ test('the Friends address highlights the single People link', async () => {
     screen.getByRole('link', { name: 'People' }).getAttribute('aria-current')
   ).toBe('page');
   expect(screen.queryByRole('link', { name: 'Friends' })).toBeNull();
+});
+
+test('private alerts keep working with the drawer closed, even when the tab is hidden', async () => {
+  jest.useFakeTimers();
+  jest.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  const play = jest.spyOn(sounds, 'playSound').mockResolvedValue(true);
+  const poll = jest
+    .spyOn(dialogsApi, 'getNewMessagesCount')
+    .mockResolvedValueOnce(counts)
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValue([{ userId: 2, newMessages: 4 }]);
+  await act(async () => {
+    root.render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/Settings']}>
+          <Session />
+        </MemoryRouter>
+      </Provider>
+    );
+  });
+  expect(play).not.toHaveBeenCalled();
+  for (let i = 0; i < 3; i++) {
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+  }
+  expect(poll).toHaveBeenCalledTimes(4);
+  expect(play).toHaveBeenCalledTimes(1);
+  expect(play).toHaveBeenCalledWith('dialogs');
 });
