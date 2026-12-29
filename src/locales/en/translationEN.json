@@ -1,4 +1,9 @@
 {
+  "server": {
+    "waking": "Waking up the server…",
+    "hint": "After a quiet spell, this can take about a minute.",
+    "unavailable": "Can’t reach the server. Check your connection and try again."
+  },
   "header": {
     "near": "zmest",
     "social": "social network",

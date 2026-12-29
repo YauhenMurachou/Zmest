@@ -153,6 +153,23 @@ test('a failed connection offers retry and an empty room accepts messages', asyn
   }
 });
 
+test('a slow ticket request gets the full socket handshake window after wake-up', async () => {
+  jest.useFakeTimers();
+  jest
+    .spyOn(api, 'post')
+    .mockImplementationOnce(
+      () => new Promise((resolve) => setTimeout(() => resolve(ticket), 45000))
+    );
+  await act(async () => {
+    store.dispatch(startMessagesThunkCreator());
+    jest.advanceTimersByTime(45000);
+  });
+  const socket = ChatSocket.instances[0];
+  expect(socket.close).not.toHaveBeenCalled();
+  socket.receive({ type: 'history', messages: [message] });
+  expect(store.getState().chat.messages).toEqual([message]);
+});
+
 test('a silent socket times out, and stopping cancels reconnects and clears history', async () => {
   jest.useFakeTimers();
   const post = jest.spyOn(api, 'post').mockResolvedValue(ticket);

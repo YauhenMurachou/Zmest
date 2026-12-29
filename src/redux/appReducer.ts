@@ -1,3 +1,6 @@
+import { getSessionToken } from 'src/api/sessionToken';
+import { serverHealthQuery } from 'src/lib/react-query/hooks/useServerReady';
+import { queryClient } from 'src/lib/react-query/queryClient';
 import { setUserDataThunkCreator } from 'src/redux/authReducer';
 import { CommonActionTypes, CommonThunkType } from 'src/redux/redux-store';
 
@@ -48,6 +51,9 @@ export const appReducer = (state = initialState, action: AppActionsType) => {
 export const initializedThunkCreator =
   (): CommonThunkType<AppActionsType> => async (dispatch) => {
     try {
+      if (process.env.NODE_ENV === 'production' && getSessionToken()) {
+        await queryClient.fetchQuery(serverHealthQuery);
+      }
       await dispatch(setUserDataThunkCreator());
       dispatch(actions.initializedSuccessAction());
     } catch {

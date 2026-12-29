@@ -52,7 +52,7 @@ const start = (handlers: ChatHandlers) => {
   const { signal } = controller;
   let socket: WebSocket | undefined;
   let ready = false;
-  const deadline = window.setTimeout(fail, connectionTimeout);
+  let deadline: number | undefined;
 
   const close = () => {
     window.clearTimeout(deadline);
@@ -128,6 +128,8 @@ const start = (handlers: ChatHandlers) => {
       fail();
       return;
     }
+    // The ticket request may have to wake the API. Only time the socket handshake here.
+    deadline = window.setTimeout(fail, connectionTimeout);
     const channel = new WebSocket(url);
     socket = channel;
     channel.onopen = () => channel.send(ticket);

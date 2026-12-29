@@ -21,6 +21,7 @@ export const api = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true,
+  timeout: 90000,
 });
 
 // Request interceptor to add JWT token
@@ -38,7 +39,7 @@ api.interceptors.request.use(
       }
     }
     const token = getSessionToken();
-    if (token && config.headers) {
+    if (token && config.headers && config.url !== '/health') {
       config.headers.Authorization = `Bearer ${token}`;
     }
     if (process.env.NODE_ENV === 'development') {
@@ -52,6 +53,19 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+export const checkServerHealth = async (signal: AbortSignal) => {
+  const { data } = await api.get<{ status: string }>('/health', {
+    baseURL: BACKEND_URL,
+    withCredentials: false,
+    timeout: 5000,
+    signal,
+  });
+  if (data?.status !== 'ok') {
+    throw new Error('Server is starting');
+  }
+  return true;
+};
 
 // Only a rejection of the active session should sign the user out. Login also
 // returns 401 for incorrect credentials, and other 403s can be permission errors.

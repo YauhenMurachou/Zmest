@@ -6,6 +6,7 @@ import { Redirect, Route, Switch } from 'react-router-dom';
 import { subscribeToSessionExpiry } from 'src/api/api';
 import CorseError from 'src/components/common/atoms/corseError/CorseError';
 import Loader from 'src/components/common/atoms/loader/Loader';
+import ServerWait from 'src/components/common/molecules/serverWait/ServerWait';
 import { MaterialProvider } from 'src/providers/MaterialProvider';
 import { initializedThunkCreator } from 'src/redux/appReducer';
 import { clearSession } from 'src/redux/authReducer';
@@ -119,9 +120,7 @@ const App: FC = () => {
         </Suspense>
       )}
 
-      {!isInitialized && !isCorseError && (
-        <Loader isFetching={!isInitialized} />
-      )}
+      {!isInitialized && !isCorseError && <ServerWait fullPage />}
       {!isInitialized && isCorseError && <CorseError />}
     </MaterialProvider>
   );

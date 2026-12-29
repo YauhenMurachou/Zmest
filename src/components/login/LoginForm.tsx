@@ -14,7 +14,8 @@ import { useTranslation } from 'react-i18next';
 
 import { AuthError } from 'src/api/authApi';
 import PasswordIcon from 'src/components/common/atoms/passwordIcon/PasswordIcon';
-import { useLogin, useRegister } from 'src/lib/react-query/hooks';
+import ServerWait from 'src/components/common/molecules/serverWait/ServerWait';
+import { useLogin, useRegister, useServerReady } from 'src/lib/react-query/hooks';
 import {
   loginValidationSchema,
   registerValidationSchema,
@@ -58,11 +59,15 @@ const LoginForm: FC<Props> = ({ registering, registeredEmail, onSwitch }) => {
   const [visible, setVisible] = useState(false);
   const login = useLogin();
   const register = useRegister();
+  const { isLoading, isError, refetch } = useServerReady();
 
   const handleSubmit = async (
     values: FormValues,
     { setFieldError, setStatus }: FormikHelpers<FormValues>
   ) => {
+    if (isLoading || isError) {
+      return;
+    }
     setStatus(undefined);
     const email = values.email.trim();
     const { password, rememberMe } = values;
@@ -190,13 +195,26 @@ const LoginForm: FC<Props> = ({ registering, registeredEmail, onSwitch }) => {
             />
           )}
           {status && <Alert severity="error">{t(status)}</Alert>}
+          {(isLoading || isSubmitting) && <ServerWait />}
+          {isError && (
+            <Alert
+              severity="error"
+              action={
+                <Button type="button" color="inherit" onClick={() => refetch()}>
+                  {t('settings.retry')}
+                </Button>
+              }
+            >
+              {t('server.unavailable')}
+            </Alert>
+          )}
           <Button
             fullWidth
             variant="contained"
             disableElevation
             className={styles.submit}
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isLoading || isError}
             endIcon={!isSubmitting && <ArrowForwardRoundedIcon />}
           >
             {isSubmitting
