@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DialogMessage } from 'src/components/common/molecules/dialogMessage/DialogMessage';
 import { MessageType } from 'src/types';
-import { getLocale } from 'src/utils/locale';
+import { formatMessageDay } from 'src/utils/date';
 
 import styles from './MessagesDay.module.css';
 
@@ -15,15 +15,11 @@ type Props = {
 
 export const MessagesDay: FC<Props> = memo(({ messages, busy, onDelete }) => {
   const { t, i18n } = useTranslation();
-  const day = new Date(messages[0].addedAt);
-  const title =
-    day.toDateString() === new Date().toDateString()
-      ? t('dialogs.today')
-      : day.toLocaleDateString(getLocale(i18n.resolvedLanguage), {
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        });
+  const title = formatMessageDay(
+    messages[0].addedAt,
+    i18n.resolvedLanguage,
+    t('dialogs.today')
+  );
   return (
     <>
       <h3 className={styles.title}>{title}</h3>

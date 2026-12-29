@@ -78,7 +78,8 @@ export type ChatMessage = {
   message: string;
   userId: number;
   id: number;
-  deleted?: boolean;
+  createdAt?: string;
+  hidden?: boolean;
 };
 
 export type ChatStatus = 'pending' | 'ready' | 'error';

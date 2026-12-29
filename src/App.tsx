@@ -4,8 +4,10 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Redirect, Route, Switch } from 'react-router-dom';
 
 import { subscribeToSessionExpiry } from 'src/api/api';
+import { subscribeToSessionChange } from 'src/api/sessionToken';
 import CorseError from 'src/components/common/atoms/corseError/CorseError';
 import Loader from 'src/components/common/atoms/loader/Loader';
+import ServerWait from 'src/components/common/molecules/serverWait/ServerWait';
 import { MaterialProvider } from 'src/providers/MaterialProvider';
 import { initializedThunkCreator } from 'src/redux/appReducer';
 import { clearSession } from 'src/redux/authReducer';
@@ -86,7 +88,14 @@ const App: FC = () => {
     }
 
     dispatch(startMessagesThunkCreator());
+    const unsubscribe = subscribeToSessionChange(() => {
+      // The socket and any drafts belong to the previous account. Reinitialise
+      // from storage without clearing the new token written by the other tab.
+      dispatch(stopMessagesThunkCreator());
+      window.location.reload();
+    });
     return () => {
+      unsubscribe();
       dispatch(stopMessagesThunkCreator());
     };
   }, [dispatch, sessionUserId]);
@@ -119,9 +128,7 @@ const App: FC = () => {
         </Suspense>
       )}
 
-      {!isInitialized && !isCorseError && (
-        <Loader isFetching={!isInitialized} />
-      )}
+      {!isInitialized && !isCorseError && <ServerWait fullPage />}
       {!isInitialized && isCorseError && <CorseError />}
     </MaterialProvider>
   );

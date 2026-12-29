@@ -3,6 +3,8 @@
  * This helps maintain consistency and avoid typos in query keys
  */
 export const queryKeys = {
+  health: ['health'] as const,
+
   // Auth queries
   auth: {
     me: ['auth', 'me'] as const,

@@ -1,0 +1,63 @@
+.page,
+.inline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.page {
+  min-height: 100vh;
+  min-height: 100svh;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  text-align: center;
+  background: var(--white-main);
+}
+
+.inline {
+  font-size: 0.9375rem;
+}
+
+.page p,
+.inline p {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.progress {
+  height: 0.25rem;
+  background: var(--accent-soft);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.page .progress {
+  width: min(16rem, 100%);
+}
+
+.progress::before {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: wake 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes wake {
+  to {
+    transform: translateX(150%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress::before {
+    animation: none;
+    width: 100%;
+  }
+}

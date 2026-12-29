@@ -153,6 +153,23 @@ test('a failed connection offers retry and an empty room accepts messages', asyn
   }
 });
 
+test('a slow ticket request gets the full socket handshake window after wake-up', async () => {
+  jest.useFakeTimers();
+  jest
+    .spyOn(api, 'post')
+    .mockImplementationOnce(
+      () => new Promise((resolve) => setTimeout(() => resolve(ticket), 45000))
+    );
+  await act(async () => {
+    store.dispatch(startMessagesThunkCreator());
+    jest.advanceTimersByTime(45000);
+  });
+  const socket = ChatSocket.instances[0];
+  expect(socket.close).not.toHaveBeenCalled();
+  socket.receive({ type: 'history', messages: [message] });
+  expect(store.getState().chat.messages).toEqual([message]);
+});
+
 test('a silent socket times out, and stopping cancels reconnects and clears history', async () => {
   jest.useFakeTimers();
   const post = jest.spyOn(api, 'post').mockResolvedValue(ticket);
@@ -243,5 +260,116 @@ test('one chat connection survives route changes and stops on logout', async () 
   } finally {
     act(() => root.unmount());
     container.remove();
+  }
+});
+
+test('search, hide and undo work with plain text and survive a room reconnect', async () => {
+  jest.spyOn(api, 'post').mockResolvedValue(ticket);
+  const item = {
+    ...message,
+    userId: 14,
+    userName: 'Anya',
+    photo: 'https://example.invalid/avatar.webp',
+    message: '<b>Hello</b>',
+    createdAt: new Date().toISOString(),
+  };
+  const history = { type: 'history', messages: [item, item] };
+  const unmount = mountChat();
+  try {
+    await act(async () => {
+      store.dispatch(startMessagesThunkCreator());
+    });
+    const first = ChatSocket.instances[0];
+    act(() => {
+      first.receive(history);
+      first.receive({ type: 'message', message: item });
+    });
+    expect(screen.getAllByText('<b>Hello</b>')).toHaveLength(1);
+    expect(document.querySelector('img')).toBeNull();
+    expect(document.querySelector('time')?.dateTime).toBe(item.createdAt);
+    screen.getByText('Today');
+    expect(
+      screen.getAllByRole('link', { name: 'Anya' })[0].getAttribute('href')
+    ).toBe('/Profile/14');
+
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'absent' } });
+    screen.getByText('No matches found');
+    fireEvent.change(search, { target: { value: 'ANYA' } });
+    screen.getByText('<b>Hello</b>');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide for me' }));
+    expect(screen.queryByText('<b>Hello</b>')).toBeNull();
+
+    await act(async () => {
+      store.dispatch(startMessagesThunkCreator());
+    });
+    act(() => ChatSocket.instances[1].receive(history));
+    expect(screen.queryByText('<b>Hello</b>')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    screen.getByText('<b>Hello</b>');
+  } finally {
+    unmount();
+  }
+});
+
+test('bad frames stop the stream and stale socket callbacks cannot repopulate history', async () => {
+  jest.spyOn(api, 'post').mockResolvedValue(ticket);
+  await act(async () => {
+    store.dispatch(startMessagesThunkCreator());
+  });
+  const first = ChatSocket.instances[0];
+  const late = first.onmessage;
+  first.receive({ type: 'history', messages: [{ ...message, id: -1 }] });
+  expect(store.getState().chat.status).toBe('error');
+  expect(first.close).toHaveBeenCalledTimes(1);
+  late?.(
+    new MessageEvent('message', {
+      data: JSON.stringify({ type: 'history', messages: [message] }),
+    })
+  );
+  expect(store.getState().chat.messages).toEqual([]);
+
+  await act(async () => {
+    store.dispatch(startMessagesThunkCreator());
+  });
+  ChatSocket.instances[1].receive({
+    type: 'history',
+    messages: Array(101).fill(message),
+  });
+  expect(store.getState().chat.status).toBe('error');
+  expect(store.getState().chat.messages).toEqual([]);
+});
+
+test('rate limiting keeps the draft and sending ignores blank, oversized and composing input', async () => {
+  const post = jest
+    .spyOn(api, 'post')
+    .mockResolvedValueOnce(ticket)
+    .mockRejectedValueOnce({ isAxiosError: true, response: { status: 429 } });
+  const unmount = mountChat();
+  try {
+    await act(async () => {
+      store.dispatch(startMessagesThunkCreator());
+    });
+    act(() =>
+      ChatSocket.instances[0].receive({ type: 'history', messages: [] })
+    );
+    const input = screen.getByRole('textbox');
+    for (const value of ['   ', 'x'.repeat(2001)]) {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    }
+    fireEvent.change(input, { target: { value: 'My draft' } });
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(post).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+      fireEvent.keyDown(input, { key: 'Enter' });
+    });
+    expect(post).toHaveBeenCalledTimes(2);
+    screen.getByText(/too quickly/);
+    screen.getByDisplayValue('My draft');
+  } finally {
+    unmount();
   }
 });

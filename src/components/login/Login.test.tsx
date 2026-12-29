@@ -154,6 +154,38 @@ test('signup confirms account creation, then login verifies the session once bef
   expect(localStorage.getItem('token')).toBeNull();
 });
 
+test('slow login shows the wake-up status without replaying credentials', async () => {
+  jest.useFakeTimers();
+  try {
+    const post = jest
+      .spyOn(api, 'post')
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Offline')), 5000)
+          )
+      );
+    await mount();
+    await fill('Email address', email);
+    await fill('Password', password);
+    await click('Log in');
+    expect(screen.queryByRole('status')).toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(1500);
+    });
+    screen.getByText('Waking up the server…');
+    await act(async () => {
+      jest.advanceTimersByTime(3500);
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+    screen.getByRole('alert');
+    expect(post).toHaveBeenCalledTimes(1);
+    screen.getByDisplayValue(email);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 test('a 401 leaves the form editable and retrying with Remember me stores only the session token', async () => {
   const post = jest
     .spyOn(api, 'post')

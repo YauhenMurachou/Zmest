@@ -1,4 +1,4 @@
-import { chatApi } from 'src/api/chatApi';
+import { chatApi, chatHistoryLimit } from 'src/api/chatApi';
 import { CommonActionTypes, CommonThunkType } from 'src/redux/redux-store';
 import { ChatMessage, ChatStatus } from 'src/types';
 import { checkPageStatus } from 'src/utils/checkNotification';
@@ -21,8 +21,8 @@ export const chatActions = {
   reset: () => ({ type: 'chat/reset' } as const),
   setStatus: (status: ChatStatus) =>
     ({ type: 'chat/setStatus', status } as const),
-  setDeleted: (id: number, deleted: boolean) =>
-    ({ type: 'chat/setDeleted', id, deleted } as const),
+  setHidden: (id: number, hidden: boolean) =>
+    ({ type: 'chat/setHidden', id, hidden } as const),
 };
 
 type ChatActionsType = CommonActionTypes<typeof chatActions>;
@@ -32,25 +32,35 @@ export const chatReducer = (
   action: ChatActionsType
 ): ChatState => {
   switch (action.type) {
-    case 'chat/historyReceived':
-      return { messages: action.messages, status: 'ready' };
+    case 'chat/historyReceived': {
+      const hidden = new Set(
+        state.messages.filter((item) => item.hidden).map((item) => item.id)
+      );
+      const messages = action.messages.map((item) =>
+        hidden.has(item.id) ? { ...item, hidden: true } : item
+      );
+      return { messages, status: 'ready' };
+    }
     case 'chat/messageReceived':
+      if (state.messages.some((item) => item.id === action.message.id)) {
+        return state;
+      }
       return {
         ...state,
         messages: [...state.messages, action.message]
           .sort((a, b) => a.id - b.id)
-          .slice(-100),
+          .slice(-chatHistoryLimit),
       };
     case 'chat/reset':
       return initialState;
     case 'chat/setStatus':
       return { ...state, status: action.status };
-    case 'chat/setDeleted':
+    case 'chat/setHidden':
       return {
         ...state,
         messages: state.messages.map((message) =>
           message.id === action.id
-            ? { ...message, deleted: action.deleted }
+            ? { ...message, hidden: action.hidden }
             : message
         ),
       };
@@ -65,18 +75,14 @@ export const startMessagesThunkCreator =
       onStatus: (status) => dispatch(chatActions.setStatus(status)),
       onHistory: (messages) => dispatch(chatActions.historyReceived(messages)),
       onMessage: (message) => {
+        const previous = getState().chat;
         dispatch(chatActions.messageReceived(message));
         if (
+          previous !== getState().chat &&
           message.userId !== getState().auth.userId &&
-          !window.location.hash.toLowerCase().startsWith('#/chat') &&
-          localStorage.getItem('isOffNotifications') === 'false'
+          (document.hidden || !/^#\/chat(?:[/?]|$)/i.test(window.location.hash))
         ) {
-          checkPageStatus(
-            message.message,
-            message.userName,
-            window.location.href,
-            localStorage.getItem('isMuted') === 'true'
-          );
+          checkPageStatus();
         }
       },
     });
