@@ -7,13 +7,11 @@ import {
   put,
   race,
   take,
-  takeEvery,
   takeLatest,
 } from 'redux-saga/effects';
 
 import { NewMessagesCount } from 'src/api/api';
 import { dialogsApi } from 'src/api/dialogsApi';
-import { usersApi } from 'src/api/usersApi';
 import { receiveNotification } from 'src/notifications/messageNotifications';
 import { SESSION_ENDED } from 'src/redux/authReducer';
 import {
@@ -26,8 +24,7 @@ import {
   refreshUnreadCounts,
   unreadCountsReceived,
 } from 'src/redux/dialogsReducer';
-import { friendsGet, getFriendsAction } from 'src/redux/friendsReducer';
-import { Dialog, FriendsType, MessagesListType } from 'src/types';
+import { Dialog, MessagesListType } from 'src/types';
 
 function* getAllDialogs() {
   try {
@@ -64,16 +61,13 @@ function* getMessagesList({
       payload.userId,
       payload.page
     );
-    receiveNotification({ type: 'read', id: payload.userId });
+    if (payload.page === 1) {
+      receiveNotification({ type: 'read', id: payload.userId });
+    }
     yield put(messagesListGet({ ...payload, ...messages }));
   } catch {
     yield put(messagesFailed(payload));
   }
-}
-
-function* getFriends() {
-  const friends: FriendsType = yield call(() => usersApi.getFriends());
-  yield put(friendsGet(friends.items));
 }
 
 function* watchSession() {
@@ -81,7 +75,6 @@ function* watchSession() {
     takeLatest(getDialogsAction, getAllDialogs),
     takeLatest(refreshUnreadCounts, getUnreadCounts),
     takeLatest(getMessagesListAction, getMessagesList),
-    takeEvery(getFriendsAction, getFriends),
   ]);
 }
 
@@ -89,7 +82,7 @@ export function* rootSaga(): SagaIterator<void> {
   while (true) {
     const watchers: Task = yield fork(watchSession);
     yield take(SESSION_ENDED);
-    // Drop pending dialog and friend requests before starting the next session.
+    // Drop pending dialog requests before starting the next session.
     yield cancel(watchers);
   }
 }

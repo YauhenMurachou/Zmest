@@ -9,24 +9,15 @@ export const contactUrl = (value: string) => {
   return /^https?:/i.test(value) ? value : `https://${value}`;
 };
 
-const validateContact = Yup.string()
-  .trim()
-  .nullable()
-  .matches(contactPattern, {
-    message: 'validation.domain',
-    excludeEmptyString: true,
-  });
+const validateContact = Yup.string().trim().nullable().matches(contactPattern, {
+  message: 'validation.domain',
+  excludeEmptyString: true,
+});
 
 export const profileTextLimit = 25;
 const longStringValidate = Yup.string()
   .trim()
   .max(profileTextLimit, 'validation.long');
-
-export const newPostSchema = Yup.object().shape({
-  newPost: Yup.string()
-    .min(3, 'Too Short!')
-    .max(30, 'Too Long Post, maximum length 30 symbols!'),
-});
 
 const username = Yup.string()
   .trim()
@@ -64,7 +55,13 @@ export const loginValidationSchema = Yup.object({ email, password });
 export const registerValidationSchema = Yup.object({
   email,
   username,
-  password: password.min(6, 'validation.passwordLength').max(100, 'validation.long'),
+  password: password
+    .min(6, 'validation.passwordLength')
+    .test(
+      'utf8-length',
+      'validation.passwordBytes',
+      (value) => !value || new Blob([value]).size <= 72
+    ),
 });
 
 type ProfileFields = {
@@ -86,5 +83,8 @@ export const isProfileFormChanged = (
     if (typeof field === 'boolean') {
       return field !== initial;
     }
-    return (field?.trim() ?? '') !== (typeof initial === 'string' ? initial.trim() : '');
+    return (
+      (field?.trim() ?? '') !==
+      (typeof initial === 'string' ? initial.trim() : '')
+    );
   });

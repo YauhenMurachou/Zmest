@@ -1,8 +1,11 @@
 import { api } from 'src/api/api';
+import { profileApi } from 'src/api/profileApi';
 import { authActions } from 'src/redux/authReducer';
 import {
   profileActions,
   sendPhotoThunkCreator,
+  setUserProfileThunkCreator,
+  updateStatusThunkCreator,
 } from 'src/redux/profilePageReducer';
 import store from 'src/redux/redux-store';
 
@@ -83,4 +86,70 @@ test('an upload finishing after navigation leaves the other profile intact', asy
   await pending;
   expect(store.getState().profilePage.profile).toEqual(otherProfile);
   expect(store.getState().auth.ownerAvatar).toBe(photos.small);
+});
+
+test('out-of-order responses cannot replace a newer profile or its status', async () => {
+  const other = { ...initialProfile, userId: 8, status: 'Away' };
+  const latest = { ...initialProfile, userId: 9, status: 'Available' };
+  let resolveFirst: (value: typeof other) => void = () => undefined;
+  const first = new Promise<typeof other>((resolve) => {
+    resolveFirst = resolve;
+  });
+  jest
+    .spyOn(profileApi, 'getProfile')
+    .mockReturnValueOnce(first)
+    .mockResolvedValueOnce(latest);
+  const pending = store.dispatch(setUserProfileThunkCreator(8));
+  expect(store.getState().profilePage.profile).toBeNull();
+  await store.dispatch(setUserProfileThunkCreator(9));
+  resolveFirst(other);
+  await pending;
+  expect(store.getState().profilePage.profile).toEqual(latest);
+});
+
+test('a pending refresh cannot overwrite a status saved on the same profile', async () => {
+  let finish: (value: typeof initialProfile) => void = () => undefined;
+  const snapshot = new Promise<typeof initialProfile>((resolve) => {
+    finish = resolve;
+  });
+  jest.spyOn(profileApi, 'getProfile').mockReturnValueOnce(snapshot);
+  jest.spyOn(profileApi, 'updateStatus').mockResolvedValue({
+    resultCode: 0,
+    messages: [],
+    data: {},
+  });
+  const pending = store.dispatch(setUserProfileThunkCreator(7));
+  await store.dispatch(updateStatusThunkCreator('Busy'));
+  finish(initialProfile);
+  await pending;
+  expect(store.getState().profilePage.profile?.status).toBe('Busy');
+});
+
+test('a late read cannot repopulate the profile after logout', async () => {
+  jest.spyOn(profileApi, 'getProfile').mockResolvedValue(initialProfile);
+  const pending = store.dispatch(setUserProfileThunkCreator(7));
+  store.dispatch(authActions.endSession());
+  await pending;
+  expect(store.getState().profilePage.profile).toBeNull();
+});
+
+test('the HTTP adapter receives the original multipart photo', async () => {
+  const original = api.defaults.adapter;
+  let body: unknown;
+  api.defaults.adapter = async (config) => {
+    body = config.data;
+    return {
+      data: { resultCode: 0, data: { photos } },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    };
+  };
+  try {
+    await profileApi.sendPhoto(file);
+    expect(body instanceof FormData && body.get('image')).toBe(file);
+  } finally {
+    api.defaults.adapter = original;
+  }
 });

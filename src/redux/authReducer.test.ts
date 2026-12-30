@@ -101,3 +101,17 @@ test('expiry during a protected read clears old dialogs and leaves one watcher f
     unsubscribe();
   }
 });
+
+test('a late rejection or logout from an old session leaves the next account signed in', async () => {
+  jest
+    .spyOn(api, 'get')
+    .mockRejectedValue({ isAxiosError: true, response: { status: 403 } });
+  jest.spyOn(api, 'post').mockResolvedValue({ data: { resultCode: 0 } });
+  const restore = store.dispatch(setUserDataThunkCreator(client));
+  const logout = store.dispatch(logoutDataThunkCreator(client));
+  saveSessionToken('replacement', true);
+  store.dispatch(authActions.setUserDataActionCreator(8, null, 'Pat', true));
+  await Promise.all([restore, logout]);
+  expect(getSessionToken()).toBe('replacement');
+  expect(store.getState().auth.userId).toBe(8);
+});

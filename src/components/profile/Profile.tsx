@@ -13,7 +13,7 @@ type Props = {
   profile: ProfileType | null;
   status: string;
   isOwner: boolean;
-  updateStatus: (status: string) => void;
+  updateStatus: (status: string) => Promise<void>;
   sendPhoto: SaveProfilePhoto;
 };
 

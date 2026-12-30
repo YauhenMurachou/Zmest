@@ -247,7 +247,12 @@ test('overlapping pages after an incoming message still advance to the oldest pa
     .mockResolvedValueOnce({ items: [message(1), message(2)], totalCount: 42 });
   await mount('/Dialogs/2');
   await click(button('Load earlier messages'));
+  act(() => {
+    store.dispatch(unreadCountsReceived([{ userId: 2, newMessages: 1 }]));
+  });
   await click(button('Load earlier messages'));
+  expect(store.getState().dialogs.dialogs[0].newMessages).toBe(1);
+  expect(store.getState().dialogs.dialogs[0].lastMessage).toBe('Line 41');
   expect(dialogsApi.getMessagesList).toHaveBeenLastCalledWith(2, 3);
   expect(screen.queryByText('Load earlier messages')).toBeNull();
   screen.getByText('Line 1');

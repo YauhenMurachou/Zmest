@@ -291,3 +291,21 @@ test('a failed identity check does not redirect or leave a partial session', asy
   expect(sessionStorage.getItem('token')).toBeNull();
   expect(client.getQueryData(queryKeys.auth.me)).toBeUndefined();
 });
+
+test('registration counts UTF-8 bytes without blocking an existing login', async () => {
+  const post = jest.spyOn(api, 'post').mockRejectedValue(new Error('Offline'));
+  const long = 'я'.repeat(37);
+  await mount();
+  await click('Sign up');
+  await fill('Username', username);
+  await fill('Email address', email);
+  await fill('Password', long);
+  await click('Sign up');
+  screen.getByText(/at most 72 bytes/);
+  expect(post).not.toHaveBeenCalled();
+  await click('Log in');
+  await fill('Email address', email);
+  await fill('Password', long);
+  await click('Log in');
+  expect(post).toHaveBeenCalledTimes(1);
+});

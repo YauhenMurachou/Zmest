@@ -17,32 +17,6 @@ export type GetPostsParams = {
 
 export const postsApi = {
   /**
-   * Get all posts with pagination
-   * GET /api/posts?limit=50&offset=0
-   * Response: { resultCode: 0, messages: [], data: { posts: [...], limit, offset } }
-   */
-  async getPosts(params: GetPostsParams = {}): Promise<PostsResponseData> {
-    const response = await postsAPI.getAllPosts(params.limit, params.offset);
-    if (response.data.resultCode !== ResultCodeEnum.Success) {
-      throw new Error(response.data.messages?.[0] || 'Failed to get posts');
-    }
-    return response.data.data;
-  },
-
-  /**
-   * Get post by ID
-   * GET /api/posts/:id
-   * Response: { resultCode: 0, messages: [], data: { post: Post } }
-   */
-  async getPostById(id: number): Promise<Post> {
-    const response = await postsAPI.getPostById(id);
-    if (response.data.resultCode !== ResultCodeEnum.Success) {
-      throw new Error(response.data.messages?.[0] || 'Failed to get post');
-    }
-    return response.data.data.post;
-  },
-
-  /**
    * Get posts by author
    * GET /api/posts/author/:authorId
    * Response: { resultCode: 0, messages: [], data: { posts: [...] } }

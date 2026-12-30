@@ -15,6 +15,14 @@ export const QueryProvider: FC<Props> = ({ children }) => {
 
   useEffect(() => {
     if (process.env.NODE_ENV === 'development') {
+      try {
+        // The devtools read localStorage during mount, outside the import promise.
+        if (!window.localStorage) {
+          return;
+        }
+      } catch {
+        return;
+      }
       import('@tanstack/react-query-devtools')
         .then((module) => {
           setReactQueryDevtools(() => module.ReactQueryDevtools);

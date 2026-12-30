@@ -26,7 +26,7 @@ type PostCardProps = {
   post: Post;
   profile: ProfileType;
   isAuthor: boolean;
-  onDelete: (id: number, authorId: number) => void;
+  onDelete: (id: number) => void;
   onEdit: () => void;
 };
 
@@ -65,7 +65,7 @@ export const PostCard: FC<PostCardProps> = ({
             <IconButton
               type="button"
               aria-label={t('profile.removePost') ?? ''}
-              onClick={() => onDelete(post.id, post.authorId)}
+              onClick={() => onDelete(post.id)}
             >
               <DeleteOutlineRoundedIcon fontSize="small" />
             </IconButton>

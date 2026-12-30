@@ -8,12 +8,7 @@ This project is configured to work with the new backend API. See [BACKEND_INTEGR
 
 ## Installation
 
-First, install the required packages:
-
-```bash
-npm install @tanstack/react-query
-npm install --save-dev @tanstack/react-query-devtools
-```
+Run `npm ci` in the project root to install the locked dependencies.
 
 ## Project Structure
 
@@ -39,52 +34,19 @@ src/
 
 ### Authentication
 
-```typescript
-import { useAuth, useLogin, useRegister, useLogout } from 'src/lib/react-query/hooks';
-
-// Get current user
-const { data: user, isLoading } = useAuth();
-
-// Register
-const registerMutation = useRegister();
-registerMutation.mutate({
-  email: 'user@example.com',
-  username: 'johndoe',
-  password: 'password123',
-});
-
-// Login
-const loginMutation = useLogin();
-loginMutation.mutate({
-  email: 'user@example.com',
-  password: 'password123',
-});
-
-// Logout
-const logoutMutation = useLogout();
-logoutMutation.mutate();
-```
+Use `useAuth()` for the current identity. Registration and login are separate
+mutations. See [authentication](./BACKEND_INTEGRATION.md#authentication) for
+the login and logout flow.
 
 ### Posts
 
 ```typescript
 import {
-  usePosts,
-  usePost,
   usePostsByAuthor,
   useCreatePost,
   useUpdatePost,
   useDeletePost
 } from 'src/lib/react-query/hooks';
-
-// Get all posts with pagination
-const { data: postsData, isLoading } = usePosts({
-  limit: 50,
-  offset: 0,
-});
-
-// Get single post
-const { data: post, isLoading } = usePost(postId);
 
 // Get posts by author
 const { data: authorPosts, isLoading } = usePostsByAuthor(authorId, {
@@ -111,11 +73,11 @@ updatePostMutation.mutate({
 
 // Delete post
 const deletePostMutation = useDeletePost();
-deletePostMutation.mutate({
-  id: postId,
-  authorId: currentUserId,
-});
+deletePostMutation.mutate(postId);
 ```
+
+The cache key includes the author, limit and offset. Successful writes
+invalidate the cached post lists. The form keeps the draft after an error.
 
 ## Migration Strategy
 
@@ -138,7 +100,7 @@ All query keys are centralized in `src/lib/react-query/queryKeys.ts`. This ensur
 
 The QueryClient is configured in `src/lib/react-query/queryClient.ts` with:
 - `refetchOnWindowFocus: false` - Prevents refetching when window regains focus
-- `retry: 1` - Retries failed requests once
+- `retry: 1` - The default allows one retry. Authentication and post mutations disable retries.
 - `staleTime: 5 minutes` - Data is considered fresh for 5 minutes
 
 You can adjust these settings based on your needs.
@@ -147,41 +109,8 @@ You can adjust these settings based on your needs.
 
 React Query DevTools are automatically included in development mode. Press the floating button in the bottom-left corner to open the DevTools panel.
 
-## Next Steps
+## Backend configuration
 
-1. Install the packages: `npm install @tanstack/react-query @tanstack/react-query-devtools`
-2. Review the hooks in `src/lib/react-query/hooks/`
-3. Start using the hooks in your components
-4. Gradually migrate from Redux thunks to React Query hooks
-
-## Backend Integration
-
-The project is already configured for the be_zmest backend. To set up:
-
-1. Create a `.env` file with your backend URL:
-```env
-REACT_APP_API_URL=http://localhost:3000
-```
-
-2. For production, update the URL to your deployed backend:
-```env
-REACT_APP_API_URL=https://your-backend.railway.app
-```
-
-3. The API instance automatically:
-   - Uses the `REACT_APP_API_URL` environment variable
-   - Adds the active bearer token from session or local storage
-   - Returns expired sessions to login and keeps credential errors on the form
-
-See [BACKEND_INTEGRATION.md](./BACKEND_INTEGRATION.md) for detailed API documentation.
-
-## Benefits
-
-- ✅ Automatic caching and background updates
-- ✅ Built-in loading and error states
-- ✅ Optimistic updates support
-- ✅ Request deduplication
-- ✅ Automatic refetching on window focus (configurable)
-- ✅ Pagination and infinite scroll support
-- ✅ Better TypeScript support
-- ✅ Less boilerplate code
+Set the backend origin in `.env.local` for development. Use the production
+HTTPS origin at build time. See [the API setup](./BACKEND_INTEGRATION.md#base-url-configuration)
+and [deployment guide](./DEPLOYMENT.md).

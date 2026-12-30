@@ -9,10 +9,7 @@ const StartPage: FC = () => {
   if (!isAuth) {
     return <Redirect to="/Login" />;
   }
-  if (isAuth) {
-    return <Redirect to={`/Profile/${userId}`} />;
-  }
-  return <></>;
+  return <Redirect to={`/Profile/${userId}`} />;
 };
 
 export default StartPage;

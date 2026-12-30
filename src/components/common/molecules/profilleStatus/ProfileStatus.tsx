@@ -1,21 +1,24 @@
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { TextField } from '@mui/material';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './ProfileStatus.module.css';
 
 type Props = {
   status: string;
-  updateStatus?: (status: string) => void;
+  updateStatus?: (status: string) => Promise<void>;
   isOwner: boolean;
 };
 
 const ProfileStatus = ({ status, updateStatus, isOwner }: Props) => {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const inFlight = useRef(false);
 
-  if (!isOwner) {
+  if (!isOwner || !updateStatus) {
     return status ? <p className={styles.status}>{status}</p> : null;
   }
 
@@ -33,11 +36,27 @@ const ProfileStatus = ({ status, updateStatus, isOwner }: Props) => {
     );
   }
 
-  const save = () => {
-    if (draft.trim() !== status) {
-      updateStatus?.(draft.trim());
+  const save = async () => {
+    if (inFlight.current) {
+      return;
     }
-    setDraft(null);
+    const value = draft.trim();
+    if (value === status) {
+      setDraft(null);
+      return;
+    }
+    inFlight.current = true;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await updateStatus(value);
+      setDraft(null);
+    } catch {
+      setFailed(true);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -45,13 +64,26 @@ const ProfileStatus = ({ status, updateStatus, isOwner }: Props) => {
       autoFocus
       variant="standard"
       value={draft}
-      inputProps={{ 'aria-label': t('status.status') ?? '' }}
-      onChange={(event) => setDraft(event.target.value)}
+      error={failed}
+      helperText={failed && t('settings.saveFailed')}
+      inputProps={{
+        'aria-label': t('status.status') ?? '',
+        maxLength: 300,
+        readOnly: saving,
+      }}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        setFailed(false);
+      }}
       onBlur={save}
       onKeyDown={(event) => {
+        if (saving || event.nativeEvent.isComposing) {
+          return;
+        }
         if (event.key === 'Enter') {
-          save();
+          void save();
         } else if (event.key === 'Escape') {
+          setFailed(false);
           setDraft(null);
         }
       }}
