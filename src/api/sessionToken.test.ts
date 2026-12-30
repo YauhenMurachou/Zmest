@@ -1,5 +1,6 @@
 import {
   clearSessionToken,
+  getSessionToken,
   saveSessionToken,
   subscribeToSessionChange,
 } from './sessionToken';
@@ -22,5 +23,24 @@ test('a change in another tab only ends the current stream for a shared login', 
     }
     storageChanged();
     expect(notify).not.toHaveBeenCalled();
+  }
+});
+
+test('blocked browser storage still allows a session until logout', () => {
+  const blocked = () => {
+    throw new DOMException('Storage unavailable', 'SecurityError');
+  };
+  jest.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+  jest.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+  jest.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+  try {
+    expect(getSessionToken()).toBeNull();
+    saveSessionToken('temporary', true);
+    expect(getSessionToken()).toBe('temporary');
+    clearSessionToken();
+    expect(getSessionToken()).toBeNull();
+  } finally {
+    jest.restoreAllMocks();
+    clearSessionToken();
   }
 });

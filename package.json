@@ -8,28 +8,22 @@
     "@emotion/styled": "^11.10.0",
     "@mui/icons-material": "^5.11.0",
     "@mui/material": "^5.10.0",
-    "@redux-devtools/extension": "^3.2.3",
     "@reduxjs/toolkit": "^1.9.2",
     "@tanstack/react-query": "^5.90.20",
-    "@testing-library/jest-dom": "^5.14.1",
     "@testing-library/react": "^11.2.7",
-    "@testing-library/user-event": "^12.8.3",
     "@trivago/prettier-plugin-sort-imports": "^4.1.1",
     "@types/jest": "^29.0.0",
     "@types/node": "^18.7.14",
     "@types/react-router-dom": "^5.3.3",
-    "@types/uuid": "^9.0.0",
-    "axios": "^0.24.0",
+    "axios": "^1.23.0",
     "classnames": "^2.3.2",
     "emoji-picker-react": "^4.4.9",
     "eslint-config-prettier": "^8.5.0",
     "eslint-plugin-prettier": "^4.2.1",
-    "file-loader": "^6.2.0",
     "formik": "^2.2.9",
     "formik-mui": "^5.0.0-alpha.0",
     "i18next": "^22.4.9",
     "i18next-browser-languagedetector": "^7.0.1",
-    "i18next-http-backend": "^2.1.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-i18next": "^12.1.4",
@@ -39,9 +33,6 @@
     "redux": "^4.1.2",
     "redux-saga": "^1.2.2",
     "redux-thunk": "^2.4.1",
-    "url-loader": "^4.1.1",
-    "uuid": "^9.0.0",
-    "web-vitals": "^1.1.2",
     "yup": "^0.32.11"
   },
   "scripts": {
@@ -78,9 +69,12 @@
     "@types/react-dom": "^18.0.6",
     "@typescript-eslint/eslint-plugin": "^5.37.0",
     "@typescript-eslint/parser": "^5.37.0",
-    "gh-pages": "^4.0.0",
+    "gh-pages": "^6.3.0",
     "prettier": "2.7.1",
     "ts-node": "^10.9.1",
     "typescript": "^4.9.3"
+  },
+  "overrides": {
+    "websocket-driver": "0.8.3"
   }
 }

@@ -97,13 +97,11 @@ const dialogsSlice = createSlice({
       };
       thread.status = 'ready';
       const dialog = state.dialogs.find((item) => item.userId === userId);
-      if (dialog) {
+      if (dialog && page === 1) {
         dialog.newMessages = 0;
-        if (page === 1) {
-          const latest = items[items.length - 1];
-          dialog.lastMessage = latest?.body ?? null;
-          dialog.lastMessageAddedAt = latest?.addedAt ?? null;
-        }
+        const latest = items[items.length - 1];
+        dialog.lastMessage = latest?.body ?? null;
+        dialog.lastMessageAddedAt = latest?.addedAt ?? null;
       }
     },
     messagesFailed(state, { payload }: PayloadAction<PageRequest>) {

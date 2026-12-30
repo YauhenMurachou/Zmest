@@ -17,9 +17,6 @@ export enum ResultCodeEnum {
 
 export const api = axios.create({
   baseURL: BACKEND_URL ? `${BACKEND_URL}/api` : '/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
   withCredentials: true,
   timeout: 90000,
 });
@@ -41,13 +38,6 @@ api.interceptors.request.use(
     const token = getSessionToken();
     if (token && config.headers && config.url !== '/health') {
       config.headers.Authorization = `Bearer ${token}`;
-    }
-    if (process.env.NODE_ENV === 'development') {
-      console.log('API Request:', {
-        method: config.method?.toUpperCase(),
-        url: config.url,
-        baseURL: config.baseURL,
-      });
     }
     return config;
   },
@@ -177,6 +167,7 @@ export type ProfileContacts = {
 };
 
 export type Profile = {
+  status?: string;
   aboutMe: string;
   contacts: ProfileContacts;
   lookingForAJob: boolean;
@@ -203,7 +194,7 @@ export type Post = {
   title: string;
   content: string;
   authorId: number;
-  author?: User;
+  author?: { id: number; username: string };
   createdAt?: string;
   updatedAt?: string;
 };
@@ -267,11 +258,6 @@ export type SendMessageRequestData = {
   body: string;
 };
 
-export type MessageViewedStatus = {
-  messageId: number;
-  viewed: boolean;
-};
-
 export type NewMessagesCount = {
   userId: number;
   newMessages: number;
@@ -279,11 +265,6 @@ export type NewMessagesCount = {
 
 export type NewMessagesCountResponseData = {
   items: NewMessagesCount[];
-};
-
-// Captcha Type
-export type CaptchaResponseData = {
-  url: string;
 };
 
 // ==================== API Functions ====================
@@ -313,8 +294,6 @@ export const usersAPI = {
 export const profileAPI = {
   getProfile: (userId: number) => api.get<Profile>(`/profile/${userId}`),
 
-  getStatus: (userId: number) => api.get<string>(`/profile/status/${userId}`),
-
   updateStatus: (status: string) =>
     api.put<ApiResponse<{}>>('/profile/status', { status }),
 
@@ -337,14 +316,6 @@ export const postsAPI = {
   createPost: (data: CreatePostRequestData) =>
     api.post<ApiResponse<PostResponseData>>('/posts', data),
 
-  getAllPosts: (limit?: number, offset?: number) =>
-    api.get<ApiResponse<PostsResponseData>>('/posts', {
-      params: { limit, offset },
-    }),
-
-  getPostById: (postId: number) =>
-    api.get<ApiResponse<PostResponseData>>(`/posts/${postId}`),
-
   getPostsByAuthor: (authorId: number, limit?: number, offset?: number) =>
     api.get<ApiResponse<PostsResponseData>>(`/posts/author/${authorId}`, {
       params: { limit, offset },
@@ -357,17 +328,8 @@ export const postsAPI = {
     api.delete<ApiResponse<{}>>(`/posts/${postId}`),
 };
 
-// Security API
-export const securityAPI = {
-  getCaptchaUrl: () =>
-    api.get<ApiResponse<CaptchaResponseData>>('/security/get-captcha-url'),
-};
-
 // Dialogs API
 export const dialogsAPI = {
-  startDialog: (userId: number) =>
-    api.put<ApiResponse<{ id: number; userId: number }>>(`/dialogs/${userId}`),
-
   getAllDialogs: () => api.get<ApiResponse<DialogsResponseData>>('/dialogs'),
 
   getMessages: (userId: number, page = 1, count = 10) =>
@@ -381,27 +343,8 @@ export const dialogsAPI = {
       data
     ),
 
-  getMessageViewedStatus: (messageId: number) =>
-    api.get<ApiResponse<MessageViewedStatus>>(
-      `/dialogs/messages/${messageId}/viewed`
-    ),
-
-  markAsSpam: (messageId: number) =>
-    api.post<ApiResponse<{}>>(`/dialogs/messages/${messageId}/spam`),
-
   deleteMessage: (messageId: number) =>
     api.delete<ApiResponse<{}>>(`/dialogs/messages/${messageId}`),
-
-  restoreMessage: (messageId: number) =>
-    api.put<ApiResponse<{}>>(`/dialogs/messages/${messageId}/restore`),
-
-  getNewMessages: (userId: number, newerThen: string) =>
-    api.get<ApiResponse<MessagesResponseData>>(
-      `/dialogs/${userId}/messages/new`,
-      {
-        params: { newerThen },
-      }
-    ),
 
   getNewMessagesCount: () =>
     api.get<ApiResponse<NewMessagesCountResponseData>>(

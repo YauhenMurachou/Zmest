@@ -4,18 +4,10 @@ export type UserType = {
   status?: string | null;
   photos: { small: string | null; large: string | null };
   followed: boolean;
-  city?: boolean;
-  country?: boolean;
-  uniqueUrlName?: null | string;
-};
-
-export type FriendsType = {
-  error: string | null;
-  items: UserType[];
-  totalCount: number;
 };
 
 export type ProfileType = {
+  status?: string;
   userId: number | null;
   lookingForAJob: boolean;
   lookingForAJobDescription: string;
@@ -27,7 +19,7 @@ export type ProfileType = {
 
 export type SaveProfilePhoto = (file: File | null) => Promise<void>;
 
-export type EditProfileType = Omit<ProfileType, 'userId' | 'photos'>;
+export type EditProfileType = Omit<ProfileType, 'userId' | 'photos' | 'status'>;
 
 type ContactsType = {
   github: string | null;
@@ -62,9 +54,6 @@ export type MessageType = {
   viewed: boolean;
   spam?: boolean;
   deletedBy?: boolean;
-  // Backward compatibility fields (optional)
-  senderName?: string;
-  translatedBody?: string | null;
 };
 
 export type MessagesListType = {

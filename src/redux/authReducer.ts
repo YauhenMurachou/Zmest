@@ -110,6 +110,9 @@ export const setUserDataThunkCreator =
         });
       return true;
     } catch (error) {
+      if (token !== getSessionToken()) {
+        return false;
+      }
       const status = axios.isAxiosError(error) && error.response?.status;
       if (
         error instanceof AuthError ||
@@ -128,6 +131,9 @@ export const setUserDataThunkCreator =
 export const logoutDataThunkCreator =
   (client = queryClient): CommonThunkType<AuthActionsType> =>
   async (dispatch) => {
+    const token = getSessionToken();
     await authApi.logout();
-    dispatch(clearSession(client));
+    if (token === getSessionToken()) {
+      dispatch(clearSession(client));
+    }
   };

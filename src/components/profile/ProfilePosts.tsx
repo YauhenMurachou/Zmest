@@ -1,6 +1,6 @@
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { Alert, Button, LinearProgress, TextField } from '@mui/material';
-import { FC, FormEvent, useState } from 'react';
+import { FC, FormEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Post } from 'src/api/api';
@@ -34,19 +34,23 @@ const PostForm: FC<PostFormProps> = ({
   const { t } = useTranslation();
   const [title, setTitle] = useState(post?.title ?? '');
   const [content, setContent] = useState(post?.content ?? '');
+  const submitting = useRef(false);
   const canSubmit = title.trim() && content.trim() && !pending;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canSubmit) {
+    if (!canSubmit || submitting.current) {
       return;
     }
+    submitting.current = true;
     try {
       await onSubmit({ title: title.trim(), content: content.trim() });
       setTitle('');
       setContent('');
     } catch {
       // The mutation error is shown inline. Keep the draft available for retry.
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -79,7 +83,7 @@ const PostForm: FC<PostFormProps> = ({
         variant="standard"
         disabled={pending}
         placeholder={t('posts.title') ?? ''}
-        inputProps={{ 'aria-label': t('posts.title') ?? '' }}
+        inputProps={{ 'aria-label': t('posts.title') ?? '', maxLength: 255 }}
         InputProps={{ disableUnderline: true }}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
@@ -122,12 +126,12 @@ const ProfilePosts: FC<ProfilePostsProps> = ({ profile, isOwner }) => {
   const updatePost = useUpdatePost();
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  const handleDelete = (id: number, authorId: number) => {
+  const handleDelete = (id: number) => {
     if (
       !deletePost.isPending &&
       window.confirm(String(t('posts.confirmDelete')))
     ) {
-      deletePost.mutate({ id, authorId });
+      deletePost.mutate(id);
     }
   };
 

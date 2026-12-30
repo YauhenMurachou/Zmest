@@ -4,10 +4,7 @@ import { useDispatch } from 'react-redux';
 import { AuthError, authApi } from 'src/api/authApi';
 import { clearSessionToken, getSessionToken } from 'src/api/sessionToken';
 import { queryKeys } from 'src/lib/react-query/queryKeys';
-import {
-  logoutDataThunkCreator,
-  setUserDataThunkCreator,
-} from 'src/redux/authReducer';
+import { setUserDataThunkCreator } from 'src/redux/authReducer';
 import { AppDispatch } from 'src/redux/redux-store';
 
 export const useAuth = () =>
@@ -39,25 +36,18 @@ export const useLogin = () => {
     ...authMutationOptions,
     mutationFn: authApi.login,
     onSuccess: async () => {
+      const token = getSessionToken();
       try {
         const authenticated = await dispatch(setUserDataThunkCreator(client));
         if (!authenticated) {
           throw new AuthError('login.error');
         }
       } catch (error) {
-        clearSessionToken();
+        if (token === getSessionToken()) {
+          clearSessionToken();
+        }
         throw error;
       }
     },
-  });
-};
-
-export const useLogout = () => {
-  const client = useQueryClient();
-  const dispatch = useDispatch<AppDispatch>();
-
-  return useMutation({
-    ...authMutationOptions,
-    mutationFn: () => dispatch(logoutDataThunkCreator(client)),
   });
 };

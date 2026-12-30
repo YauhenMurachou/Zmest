@@ -57,10 +57,14 @@ const AppLayout: FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const appRoutes = [
   { path: '/Dialogs/:id?', exact: true, component: Dialogs },
-  { path: '/Profile/:userId?', component: ProfileContainer },
-  { path: '/Settings', component: Settings },
-  { path: '/:directory(Users|Friends)', exact: true, component: UsersContainer },
-  { path: '/Chat', component: ChatPage },
+  { path: '/Profile/:userId?', exact: true, component: ProfileContainer },
+  { path: '/Settings', exact: true, component: Settings },
+  {
+    path: '/:directory(Users|Friends)',
+    exact: true,
+    component: UsersContainer,
+  },
+  { path: '/Chat', exact: true, component: ChatPage },
   { path: '/', exact: true, component: StartPage },
 ];
 

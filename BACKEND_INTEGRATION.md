@@ -50,33 +50,18 @@ The shared Axios client attaches the active bearer token to backend requests.
 - **GET** `/api/auth/me` - Get current authenticated user
 - **POST** `/api/auth/logout` - End the current session on the client
 
-### Usage Example
+[LoginForm](./src/components/login/LoginForm.tsx) uses `useRegister` to create
+the account and `useLogin` to start the session. New passwords must fit within
+72 UTF-8 bytes. Existing users can still submit their original passwords.
+Logout dispatches `logoutDataThunkCreator()` from
+[authReducer.ts](./src/redux/authReducer.ts).
 
-```typescript
-import { useAuth, useLogin, useRegister, useLogout } from 'src/lib/react-query/hooks';
+## Private dialogs
 
-// Register
-const registerMutation = useRegister();
-registerMutation.mutate({
-  email: 'user@example.com',
-  username: 'johndoe',
-  password: 'password123',
-});
-
-// Login
-const loginMutation = useLogin();
-loginMutation.mutate({
-  email: 'user@example.com',
-  password: 'password123',
-});
-
-// Get current user
-const { data: user, isLoading } = useAuth();
-
-// Logout
-const logoutMutation = useLogout();
-logoutMutation.mutate();
-```
+Follow the recipient before starting a conversation. Both participants can
+reply in an existing thread. Opening the latest page marks messages as read.
+Older pages leave the unread count alone. Deleting or restoring a message
+only changes the current user's copy.
 
 ## Posts API
 
@@ -89,57 +74,8 @@ logoutMutation.mutate();
 - **PUT** `/api/posts/:id` - Update a post (requires authentication, author only)
 - **DELETE** `/api/posts/:id` - Delete a post (requires authentication, author only)
 
-### Usage Example
-
-```typescript
-import {
-  usePosts,
-  usePost,
-  usePostsByAuthor,
-  useCreatePost,
-  useUpdatePost,
-  useDeletePost
-} from 'src/lib/react-query/hooks';
-
-// Get all posts with pagination
-const { data: postsData, isLoading } = usePosts({
-  limit: 50,
-  offset: 0,
-});
-
-// Get single post
-const { data: post, isLoading } = usePost(postId);
-
-// Get posts by author
-const { data: authorPosts, isLoading } = usePostsByAuthor(authorId, {
-  limit: 20,
-  offset: 0,
-});
-
-// Create post
-const createPostMutation = useCreatePost();
-createPostMutation.mutate({
-  title: 'My First Post',
-  content: 'This is the content of my post',
-});
-
-// Update post
-const updatePostMutation = useUpdatePost();
-updatePostMutation.mutate({
-  id: postId,
-  params: {
-    title: 'Updated Title',
-    content: 'Updated content',
-  },
-});
-
-// Delete post
-const deletePostMutation = useDeletePost();
-deletePostMutation.mutate({
-  id: postId,
-  authorId: currentUserId,
-});
-```
+The profile uses [author queries and post mutations](./REACT_QUERY_SETUP.md#posts).
+Only the author can edit or delete a post.
 
 ## API Response Types
 
@@ -158,7 +94,7 @@ request provides the identity used to restore the session.
   title: string;
   content: string;
   authorId: number;
-  author?: User;
+  author?: { id: number; username: string };
   createdAt?: string;
   updatedAt?: string;
 }
@@ -178,7 +114,8 @@ request provides the identity used to restore the session.
 
 [sessionToken.ts](./src/api/sessionToken.ts) uses `sessionStorage` by default.
 Selecting **Remember me** stores the token in `localStorage` instead. Neither
-option changes the expiry set by the server. Logout clears both stores and
+option changes the expiry set by the server. When storage is blocked the
+session lasts until logout or reload. Logout clears the active session and
 the current-user cache.
 
 ## Error Handling

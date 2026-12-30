@@ -16,11 +16,6 @@ export const profileApi = {
     return response.data;
   },
 
-  async getStatus(userId: number) {
-    const response = await profileAPI.getStatus(userId);
-    return response.data;
-  },
-
   async updateStatus(status: string) {
     const response = await profileAPI.updateStatus(status);
     return response.data;

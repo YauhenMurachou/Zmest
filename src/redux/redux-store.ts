@@ -7,7 +7,6 @@ import { appReducer } from 'src/redux/appReducer';
 import { SESSION_ENDED, authReducer } from 'src/redux/authReducer';
 import { chatReducer } from 'src/redux/chatReducer';
 import dialogsReducer from 'src/redux/dialogsReducer';
-import friendsReducer from 'src/redux/friendsReducer';
 import { profilePageReducer } from 'src/redux/profilePageReducer';
 import { rootSaga } from 'src/redux/sagas/sagas';
 import usersReducer from 'src/redux/usersReducer';
@@ -19,13 +18,15 @@ const combinedReducer = combineReducers({
   appReducer: appReducer,
   chat: chatReducer,
   dialogs: dialogsReducer,
-  friends: friendsReducer,
 });
 
 // A new account must not inherit the previous profile, dialogs or friends.
 const reducer: typeof combinedReducer = (state, action) => {
   if (state && action.type === SESSION_ENDED) {
-    return { ...combinedReducer(undefined, action), appReducer: state.appReducer };
+    return {
+      ...combinedReducer(undefined, action),
+      appReducer: state.appReducer,
+    };
   }
   return combinedReducer(state, action);
 };
